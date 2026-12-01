@@ -19,6 +19,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
     public static final int CMD_LOG_OUT = 4;
     public static final int CMD_CLEAN_VIDEOS = 5;
     public static final int CMD_MUTE = 6;
+    public static final int CMD_MUTE_MENTIONS = 7;
     public static final int CMD_QUIT_PROMPT_YES = 100;
     public static final int CMD_QUIT_PROMPT_NO = 101;
 
@@ -56,6 +57,8 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         addCommand(new Command("Borrar vídeos", Command.SCREEN,
             CMD_CLEAN_VIDEOS));
         addCommand(new Command("Mute/unmute", Command.SCREEN, CMD_MUTE));
+        addCommand(new Command("Mute except mentions", Command.SCREEN,
+            CMD_MUTE_MENTIONS));
     }
 
     private void createGuildsTab() {
@@ -200,7 +203,11 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                 break;
             }
             case CMD_MUTE: {
-                muteSelected();
+                muteSelected(false);
+                break;
+            }
+            case CMD_MUTE_MENTIONS: {
+                muteSelected(true);
                 break;
             }
             case CMD_CLEAN_VIDEOS: {
@@ -224,8 +231,8 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         }
     }
 
-    /** Toggle mute for the highlighted DM or server without opening it. */
-    private void muteSelected() {
+    /** Toggle mute, or mute except mentions, for the highlighted item. */
+    private void muteSelected(boolean exceptMentions) {
         ListView tab = getCurrentTab();
         if (tab.items.size() == 0) return;
 
@@ -235,15 +242,25 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         Object target = ((ListItem) item).object;
         if (target instanceof DMChannel) {
             DMChannel dm = (DMChannel) target;
-            MuteStore.toggleChannel(dm.id);
-            showMuteStatus(MuteStore.isChannelMuted(dm.id)
-                ? "Chat muted" : "Chat unmuted");
+            if (exceptMentions) {
+                MuteStore.setChannelMode(dm.id, MuteStore.MODE_MENTIONS);
+                showMuteStatus("Chat muted except mentions");
+            } else {
+                MuteStore.toggleChannel(dm.id);
+                showMuteStatus(MuteStore.isChannelMuted(dm.id)
+                    ? "Chat muted" : "Chat unmuted");
+            }
         }
         else if (target instanceof Guild) {
             Guild guild = (Guild) target;
-            MuteStore.toggleGuild(guild.id);
-            showMuteStatus(MuteStore.isGuildMuted(guild.id)
-                ? "Server muted" : "Server unmuted");
+            if (exceptMentions) {
+                MuteStore.setGuildMode(guild.id, MuteStore.MODE_MENTIONS);
+                showMuteStatus("Server muted except mentions");
+            } else {
+                MuteStore.toggleGuild(guild.id);
+                showMuteStatus(MuteStore.isGuildMuted(guild.id)
+                    ? "Server muted" : "Server unmuted");
+            }
         }
     }
 

@@ -3,6 +3,14 @@
 > emulator/debug demo, not yet with a real Discord account on a Nokia E51.
 > Back up your data and report the rough edges.
 
+## 1.6.0
+
+- New **Mute except mentions** mode for chats, servers and channels. A muted
+  conversation stays silent unless a message mentions you or one of your roles;
+  Discord's mentions endpoint (`roles=true`) is what supplies those, so the
+  poller keeps only that path open for a mentions-only mute.
+- The normal **Mute** mode still suppresses everything.
+
 ## 1.5.0
 
 - Mute a chat or server straight from the list: the main screen's

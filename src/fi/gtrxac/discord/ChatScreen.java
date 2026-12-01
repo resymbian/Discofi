@@ -24,6 +24,7 @@ public class ChatScreen extends ListScreen implements CommandListener {
     public static final int CMD_DELETE_PROMPT_YES = 100;
     public static final int CMD_DELETE_PROMPT_NO = 101;
     public static final int CMD_MUTE = 102;
+    public static final int CMD_MUTE_MENTIONS = 103;
 
     public static final int PAGE_INDETERMINATE = -1;
 
@@ -62,6 +63,9 @@ public class ChatScreen extends ListScreen implements CommandListener {
 
     private static final Command unmuteCommand =
         new Command("Unmute chat", Command.SCREEN, CMD_MUTE);
+
+    private static final Command muteMentionsCommand =
+        new Command("Mute except mentions", Command.SCREEN, CMD_MUTE_MENTIONS);
 
     private static final Command reactCommand =
         new Command("React", Command.ITEM, CMD_REACT);
@@ -106,7 +110,19 @@ public class ChatScreen extends ListScreen implements CommandListener {
     private void updateMuteCommand() {
         removeCommand(muteCommand);
         removeCommand(unmuteCommand);
-        addCommand(MuteStore.isMuted(channel.id, guildID) ? unmuteCommand : muteCommand);
+        removeCommand(muteMentionsCommand);
+
+        int mode = MuteStore.channelMode(channel.id);
+        if (mode == MuteStore.MODE_ALL) {
+            addCommand(unmuteCommand);
+            addCommand(muteMentionsCommand);
+        } else if (mode == MuteStore.MODE_MENTIONS) {
+            addCommand(muteCommand);
+            addCommand(unmuteCommand);
+        } else {
+            addCommand(muteCommand);
+            addCommand(muteMentionsCommand);
+        }
     }
 
     public void fetchMessages(String paginationType, String paginationMessage, int newPage, boolean showLoadingAnimation) {
@@ -224,6 +240,12 @@ public class ChatScreen extends ListScreen implements CommandListener {
                 updateMuteCommand();
                 setBannerText(MuteStore.isMuted(channel.id, guildID)
                     ? "Chat muted" : "Chat unmuted");
+                break;
+            }
+            case CMD_MUTE_MENTIONS: {
+                MuteStore.setChannelMode(channel.id, MuteStore.MODE_MENTIONS);
+                updateMuteCommand();
+                setBannerText("Chat muted except mentions");
                 break;
             }
             case CMD_DELETE_PROMPT_YES: {

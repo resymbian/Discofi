@@ -14,6 +14,7 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
     public static final int CMD_REFRESH = 2;
     public static final int CMD_MUTE_SERVER = 3;
     public static final int CMD_MUTE_CHANNEL = 4;
+    public static final int CMD_MUTE_CHANNEL_MENTIONS = 5;
 
     private static final Command muteServerCommand =
         new Command("Mute server", Command.SCREEN, CMD_MUTE_SERVER);
@@ -34,6 +35,8 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
         addCommand(new Command("Refresh", Command.SCREEN, CMD_REFRESH));
         addCommand(new Command("Mute/unmute chat", Command.SCREEN,
             CMD_MUTE_CHANNEL));
+        addCommand(new Command("Mute except mentions", Command.SCREEN,
+            CMD_MUTE_CHANNEL_MENTIONS));
         updateMuteServerCommand();
         
         loadOrFetchData();
@@ -80,6 +83,17 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
                 MuteStore.toggleChannel(channel.id);
                 setBannerText(MuteStore.isChannelMuted(channel.id)
                     ? "Chat muted" : "Chat unmuted");
+                break;
+            }
+            case CMD_MUTE_CHANNEL_MENTIONS: {
+                if (items.size() == 0) break;
+                Item selected = (Item) items.elementAt(highlightedIndex);
+                if (!(selected instanceof ListItem)) break;
+
+                Channel channel = (Channel) ((ListItem) selected).object;
+                MuteStore.setChannelMode(channel.id,
+                    MuteStore.MODE_MENTIONS);
+                setBannerText("Chat muted except mentions");
                 break;
             }
             case CMD_MUTE_SERVER: {
