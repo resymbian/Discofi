@@ -36,6 +36,11 @@ public class App extends AppBase {
         // Do not wait a whole poll interval to notice messages that arrived
         // while the app was in the background.
         NotificationPoller.wake();
+
+        Screen current = getCurrentScreen();
+        if (current instanceof ChatScreen) {
+            ((ChatScreen) current).autoRefresh();
+        }
     }
 
     public void init() {

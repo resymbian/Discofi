@@ -183,6 +183,10 @@ public class NotificationPoller implements Runnable {
     private static boolean isChannelOpen(String channelID) {
         if (channelID == null) return false;
 
+        // A chat left open when the MIDlet went to the background is not being
+        // read, so its messages must still produce a note.
+        if (!App.foreground) return false;
+
         Screen current = AppBase.getCurrentScreen();
         if (!(current instanceof ChatScreen)) return false;
 
