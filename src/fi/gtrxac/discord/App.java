@@ -71,6 +71,9 @@ public class App extends AppBase {
 
     public void pauseApp() {
         foreground = false;
+        // Check immediately on leaving the app: a message that arrived while
+        // the user was reading another screen should not wait a full interval.
+        NotificationPoller.wake();
         UnreadStore.saveIfDirty();
         Settings.save();
     }

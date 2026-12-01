@@ -3,6 +3,19 @@
 > tested in the emulator/debug demo, not yet with a real Discord account on a
 > Nokia E51. Back up your data and expect rough edges.
 
+## 1.5.0
+
+- Mute a chat or server straight from the list: the main screen's
+  **Mute/unmute** command works on the highlighted DM or server, and the
+  channel list has **Mute/unmute chat** for the highlighted channel.
+- Background notifications: the poller now runs as soon as the app starts and
+  when it goes to the background, instead of waiting 15 s plus a full interval.
+  Mention and DM polling are isolated, so an error in `/users/@me/mentions`
+  (403/404) can no longer stop DM notifications.
+- This is a **stable** release (no `-beta` suffix), so `/releases/latest` and
+  the GitHub "Latest" badge finally point at the newest build instead of an
+  older beta.
+
 ## 1.4.8
 
 - Non-blocking bridge read timeout: added a 3.5s timeout watcher on `NotificationBridge.postTo()` so the worker thread cannot hang indefinitely if NotiHelper or the socket bridge connection stalls during handshake or reply.

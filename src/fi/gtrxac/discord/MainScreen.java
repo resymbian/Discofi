@@ -18,6 +18,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
     public static final int CMD_SETTINGS = 3;
     public static final int CMD_LOG_OUT = 4;
     public static final int CMD_CLEAN_VIDEOS = 5;
+    public static final int CMD_MUTE = 6;
     public static final int CMD_QUIT_PROMPT_YES = 100;
     public static final int CMD_QUIT_PROMPT_NO = 101;
 
@@ -54,6 +55,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         addCommand(new Command("Log out", Command.SCREEN, CMD_LOG_OUT));
         addCommand(new Command("Borrar vídeos", Command.SCREEN,
             CMD_CLEAN_VIDEOS));
+        addCommand(new Command("Mute/unmute", Command.SCREEN, CMD_MUTE));
     }
 
     private void createGuildsTab() {
@@ -197,6 +199,10 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                 App.replaceScreen(new AccountListScreen());
                 break;
             }
+            case CMD_MUTE: {
+                muteSelected();
+                break;
+            }
             case CMD_CLEAN_VIDEOS: {
                 try {
                     VideoLauncher.cleanupStale();
@@ -216,6 +222,36 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                 break;
             }
         }
+    }
+
+    /** Toggle mute for the highlighted DM or server without opening it. */
+    private void muteSelected() {
+        ListView tab = getCurrentTab();
+        if (tab.items.size() == 0) return;
+
+        Item item = (Item) tab.items.elementAt(tab.highlightedIndex);
+        if (!(item instanceof ListItem)) return;
+
+        Object target = ((ListItem) item).object;
+        if (target instanceof DMChannel) {
+            DMChannel dm = (DMChannel) target;
+            MuteStore.toggleChannel(dm.id);
+            showMuteStatus(MuteStore.isChannelMuted(dm.id)
+                ? "Chat muted" : "Chat unmuted");
+        }
+        else if (target instanceof Guild) {
+            Guild guild = (Guild) target;
+            MuteStore.toggleGuild(guild.id);
+            showMuteStatus(MuteStore.isGuildMuted(guild.id)
+                ? "Server muted" : "Server unmuted");
+        }
+    }
+
+    /** The main screen has no list banner; a short alert is the feedback. */
+    private void showMuteStatus(String message) {
+        Alert alert = new Alert("Discofi", message, null, AlertType.INFO);
+        alert.setTimeout(1200);
+        AppBase.disp.setCurrent(alert, AppCanvas.instance);
     }
 
     public void itemSelected(Item i) {

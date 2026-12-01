@@ -105,9 +105,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(awk -F': ' '/^MIDlet-Version:/ {print $2; exit}' dist/discofi.jad | tr -d '\r')"
+          PRERELEASE=""
+          TITLE_SUFFIX=""
           case "${GITHUB_REF}" in
             refs/tags/v*) TAG="${GITHUB_REF_NAME}" ;;
             *) TAG="v${VERSION}-beta.${GITHUB_RUN_NUMBER}" ;;
+          esac
+          case "$TAG" in
+            *-beta.*) PRERELEASE="--prerelease"; TITLE_SUFFIX=" (beta)" ;;
           esac
 
           if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
@@ -117,7 +122,7 @@ jobs:
             echo "Creating release $TAG"
             gh release create "$TAG" dist/* \
               --repo "${GITHUB_REPOSITORY}" \
-              --title "Discofi $TAG (beta)" \
+              --title "Discofi $TAG${TITLE_SUFFIX}" \
               --notes-file .github/release-notes.md \
-              --prerelease
+              $PRERELEASE
           fi

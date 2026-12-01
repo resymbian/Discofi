@@ -278,7 +278,10 @@ public class NotificationPoller implements Runnable {
         load();
 
         long interval = Math.max(1, Settings.notificationIntervalMinutes) * 60000L;
-        nextCheck = System.currentTimeMillis() + 15000;
+        // Poll right away: the first poll only learns each channel's newest ID,
+        // so it cannot flood the user, and a message that arrived just before
+        // the app started should not wait a whole interval.
+        nextCheck = 0;
 
         while (running && AppBase.isRunning()) {
             if (System.currentTimeMillis() >= nextCheck) {
@@ -288,8 +291,21 @@ public class NotificationPoller implements Runnable {
 
                         if (acc == null || acc.token == null || acc.token.length() == 0) continue;
 
-                        checkMentions(acc);
-                        checkDMs(acc);
+                        // Independent: a 403/404 from the mentions endpoint
+                        // must not stop DM notifications for the same account.
+                        try {
+                            checkMentions(acc);
+                        }
+                        catch (Throwable t) {
+                            t.printStackTrace();
+                        }
+
+                        try {
+                            checkDMs(acc);
+                        }
+                        catch (Throwable t) {
+                            t.printStackTrace();
+                        }
                     }
 
                     save();
