@@ -1,7 +1,7 @@
-> [!WARNING]
-> **Beta release.** Emojis, reactions and unread indicators have only been
-> tested in the emulator/debug demo, not yet with a real Discord account on a
-> Nokia E51. Back up your data and expect rough edges.
+> [!NOTE]
+> Emojis, reactions and unread indicators have only been tested in the
+> emulator/debug demo, not yet with a real Discord account on a Nokia E51.
+> Back up your data and report the rough edges.
 
 ## 1.5.0
 
