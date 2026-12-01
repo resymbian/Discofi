@@ -13,6 +13,9 @@ import javax.microedition.lcdui.Graphics;
 import java.util.*;
 
 public class App extends AppBase {
+    /** True while the MIDlet is in the foreground; the UI auto-refresh pauses otherwise. */
+    public static volatile boolean foreground;
+
     // Account that is currently being created (or edited)
     public static Account pendingAccount;
 
@@ -22,11 +25,17 @@ public class App extends AppBase {
     public static String pendingLoginInstanceID;
 
     public void startApp() {
+        foreground = true;
+
         // Also runs when the phone returns from the external video player.
         // MIDP cannot tell us that the viewer closed, so this is where the
         // temporary local copy is removed.
         VideoLauncher.resumed();
         super.startApp();
+
+        // Do not wait a whole poll interval to notice messages that arrived
+        // while the app was in the background.
+        NotificationPoller.wake();
     }
 
     public void init() {
@@ -34,6 +43,7 @@ public class App extends AppBase {
         Settings.load();
         UnreadStore.init();
         NotificationPoller.settingsChanged();
+        AutoRefreshThread.startThread();
 
         Account acc = Accounts.getActive();
 
@@ -54,6 +64,7 @@ public class App extends AppBase {
     }
 
     public void pauseApp() {
+        foreground = false;
         UnreadStore.saveIfDirty();
         Settings.save();
     }

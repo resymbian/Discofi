@@ -41,6 +41,8 @@ public class HTTPThread extends Thread {
     public String paginationType;
     public String paginationMessage;
     public int newPage;
+    /** True for the silent refresh of the open chat; errors stay off-screen. */
+    public boolean autoRefresh;
 	public String recipientMessage;
 	public boolean sendPing;
     public IconRequest iconRequest;
@@ -93,9 +95,23 @@ public class HTTPThread extends Thread {
             }
         }
         catch (DiscordException e) {
-            showError(e);
+            if (autoRefresh) {
+                if (callerScreen instanceof ChatScreen) {
+                    ((ChatScreen) callerScreen).fetching = false;
+                }
+                e.printStackTrace();
+            }
+            else showError(e);
         }
         catch (Throwable t) {
+            if (autoRefresh) {
+                if (callerScreen instanceof ChatScreen) {
+                    ((ChatScreen) callerScreen).fetching = false;
+                }
+                t.printStackTrace();
+                return;
+            }
+
             // Anything unexpected while parsing a response used to kill this
             // thread silently: the screen kept its "Loading..." item forever
             // and the app looked frozen. Surface it instead.
@@ -383,6 +399,11 @@ public class HTTPThread extends Thread {
             String url = createFetchMessagesUrl(channel.id, paginationType, paginationMessage);
             JSONArray messagesJson = (JSONArray) acc.fetchJSON(url);
 
+            if (autoRefresh) {
+                chatScreen.mergeLatest(messagesJson);
+                return;
+            }
+
             chatScreen.page = newPage;
             chatScreen.populate(messagesJson, paginationType);
 
@@ -403,7 +424,9 @@ public class HTTPThread extends Thread {
             }
         }
         catch (DiscordException e) {
-            if (!chatScreen.hasLoaded) {
+            chatScreen.fetching = false;
+
+            if (!autoRefresh && !chatScreen.hasLoaded) {
                 App.popScreen();
             }
             throw e;

@@ -27,6 +27,8 @@ public class NotificationPoller implements Runnable {
     private Thread thread;
     private volatile boolean running;
     private volatile boolean dirty;
+    /** Wall-clock time of the next REST poll; 0 forces one immediately. */
+    private volatile long nextCheck;
     private final Hashtable lastSeen = new Hashtable();
 
     /** Start/restart after login or a settings change. */
@@ -45,6 +47,24 @@ public class NotificationPoller implements Runnable {
         if (instance == null) return;
         instance.running = false;
         instance = null;
+    }
+
+    /**
+     * Poll as soon as possible, e.g. when the MIDlet returns to the
+     * foreground. Restarts the thread if it was never started.
+     */
+    public static synchronized void wake() {
+        if (!Settings.notificationsEnabled) {
+            settingsChanged();
+            return;
+        }
+
+        if (instance == null) {
+            settingsChanged();
+        }
+        else {
+            instance.nextCheck = 0;
+        }
     }
 
     private void load() {
@@ -252,7 +272,7 @@ public class NotificationPoller implements Runnable {
         load();
 
         long interval = Math.max(1, Settings.notificationIntervalMinutes) * 60000L;
-        long nextCheck = System.currentTimeMillis() + 15000;
+        nextCheck = System.currentTimeMillis() + 15000;
 
         while (running && AppBase.isRunning()) {
             if (System.currentTimeMillis() >= nextCheck) {

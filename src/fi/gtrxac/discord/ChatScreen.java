@@ -31,6 +31,10 @@ public class ChatScreen extends ListScreen implements CommandListener {
     public int page;
     public boolean hasLoaded;
 
+    // True while an HTTPThread is fetching this screen. Guards the automatic
+    // refresh so two requests cannot overlap.
+    public boolean fetching;
+
     public String messageDraft = "";
     public String editDraft = "";
     public Message editDraftTarget;
@@ -84,6 +88,7 @@ public class ChatScreen extends ListScreen implements CommandListener {
     }
 
     public void fetchMessages(String paginationType, String paginationMessage, int newPage, boolean showLoadingAnimation) {
+        fetching = true;
         removeCommand(sendCommand);
         removeCommand(replyCommand);
         removeCommand(refreshCommand);
@@ -259,7 +264,82 @@ public class ChatScreen extends ListScreen implements CommandListener {
         }
     }
 
+    /**
+     * Re-fetch the newest messages while the chat is open. This is what makes
+     * Discofi feel live without a gateway: the list no longer stays frozen
+     * until the user opens Options and picks Refresh.
+     */
+    public void autoRefresh() {
+        if (!hasLoaded || page != 0 || fetching) return;
+
+        fetching = true;
+
+        HTTPThread h = new HTTPThread(HTTPThread.ACTION_FETCH_MESSAGES, this);
+        h.channel = channel;
+        h.paginationType = null;
+        h.paginationMessage = null;
+        h.newPage = 0;
+        h.autoRefresh = true;
+        h.start();
+    }
+
+    /**
+     * Merge a freshly fetched newest page into the list without throwing away
+     * the messages the user is reading. Only IDs newer than the last known
+     * message are appended; edits and reactions still need a manual refresh.
+     */
+    public void mergeLatest(JSONArray messagesJson) {
+        fetching = false;
+
+        if (messages == null || messages.size() == 0) {
+            populate(messagesJson, null);
+            return;
+        }
+
+        Message last = (Message) messages.lastElement();
+        long lastID = Long.parseLong(last.id);
+        Vector fresh = new Vector();
+
+        // The API returns newest first; walk backwards to append in order.
+        for (int i = messagesJson.size() - 1; i >= 0; i--) {
+            Message message = new Message(messagesJson.getObject(i));
+
+            try {
+                if (Long.parseLong(message.id) > lastID) {
+                    fresh.addElement(message);
+                }
+            }
+            catch (Exception e) {}
+        }
+
+        if (fresh.size() == 0) return;
+
+        int previousHighlight = getHighlightedIndex();
+        boolean atBottom = previousHighlight >= items.size() - 1;
+
+        for (int i = 0; i < fresh.size(); i++) {
+            messages.addElement(fresh.elementAt(i));
+        }
+
+        Message newest = (Message) messages.lastElement();
+        channel.lastMessageID = Long.parseLong(newest.id);
+        UnreadStore.setLastMessageID(channel, channel.lastMessageID);
+        UnreadStore.markRead(channel, channel.lastMessageID);
+
+        readdItems();
+
+        if (atBottom) {
+            setHighlightedIndex(items.size() - 1);
+        }
+        else {
+            setHighlightedIndex(Math.min(previousHighlight, items.size() - 1));
+        }
+
+        AppBase.repaint();
+    }
+
     public void populate(JSONArray messagesJson, String paginationType) {
+        fetching = false;
         addCommand(sendCommand);
         addCommand(refreshCommand);
 
