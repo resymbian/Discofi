@@ -6,12 +6,14 @@
 ## 1.7.0
 
 - **Unread counts** on the server list, the DM list and every channel of a
-  server. The number is measured from the newest page of messages after your
-  last-read mark, in the background, and cached for a minute.
-- **Mentions and replies** are counted separately and drawn in a red circle on
-  the channel, server or DM row. A reply to one of your messages counts as a
-  mention, as does a role mention or `@everyone`. Unread DMs are shown the same
-  way.
+  server, as a grey circle with white numbers at the right edge. The number is
+  measured from the newest page of messages after your last-read mark, in the
+  background, and cached for a minute.
+- **Mentions and replies** are counted separately and drawn next to it in a red
+  circle, so a row can show both counters at once. A reply to one of your
+  messages counts as a mention, as does a role mention or `@everyone`. When
+  every unread message is a mention - a DM, for instance - only the red circle
+  is drawn rather than the same number twice.
 - **Background notifications are on by default** for fresh installs, and an
   upgrade turns them on once even if an older settings record had them off.
 

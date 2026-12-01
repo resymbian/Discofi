@@ -22,6 +22,11 @@ public class ListItem extends Item {
     /** Mentions (and replies) among those messages; drawn in a red circle. */
     public int mentionCount;
 
+    /** Discord's grey, used behind the plain unread count. */
+    private static final int UNREAD_BADGE_COLOR = 0x4F545C;
+    /** Discord's red, used behind the mention count. */
+    private static final int MENTION_BADGE_COLOR = 0xDD2222;
+
     private static int paddingY;
     private static int imageHash;
     private static Image arrowImage;
@@ -56,11 +61,26 @@ public class ListItem extends Item {
         g.setFont(Fonts.plain);
         g.drawString(displayText, Fonts.height/4, paddingY, 0);
 
-        if (mentionCount > 0) {
-            drawBadge(g, width, true, mentionCount, highlighted);
-        }
-        else if (unreadCount > 0) {
-            drawBadge(g, width, false, unreadCount, highlighted);
+        // Two counters, right to left: mentions in red, then the plain unread
+        // count in grey. Every channel and server with unread messages shows
+        // the grey one; the red one appears on top of it when some of those
+        // messages are mentions or replies. When every unread message is a
+        // mention (a DM, or a channel where someone only ever mentioned you)
+        // the two would carry the same number, so only the red one is drawn.
+        if (unreadCount > 0 || mentionCount > 0) {
+            int rightEdge = width - Fonts.height;
+
+            if (mentionCount > 0) {
+                int diameter = badgeDiameter(mentionCount);
+                rightEdge -= diameter;
+                drawBadge(g, rightEdge, diameter, mentionCount, MENTION_BADGE_COLOR);
+                rightEdge -= 2;
+            }
+            if (unreadCount > 0 && unreadCount > mentionCount) {
+                int diameter = badgeDiameter(unreadCount);
+                rightEdge -= diameter;
+                drawBadge(g, rightEdge, diameter, unreadCount, UNREAD_BADGE_COLOR);
+            }
         }
         else if (unread) {
             int dotSize = Math.max(5, Fonts.height/4);
@@ -87,7 +107,16 @@ public class ListItem extends Item {
 
         int textWidth = width - Fonts.height/4 - Fonts.height - Fonts.height/3;
         if (unread) textWidth -= Fonts.height;
-        if (unreadCount > 0 || mentionCount > 0) textWidth -= Fonts.height/2;
+
+        // Reserve the space both badges actually take, so a two or three digit
+        // count does not run underneath them.
+        if (mentionCount > 0) {
+            textWidth -= badgeDiameter(mentionCount) + 2;
+        }
+        if (unreadCount > 0 && unreadCount > mentionCount) {
+            textWidth -= badgeDiameter(unreadCount);
+        }
+
         displayText = Util.stringToWidth(text, Fonts.plain, textWidth);
 
         int newImageSize = Fonts.height;
@@ -101,27 +130,27 @@ public class ListItem extends Item {
     }
 
     /**
-     * Unread count at the right edge. Mentions use the red circle Discord
-     * shows; ordinary unread messages use plain bold text so the two never
-     * look alike.
+     * Width of the circle a count needs. Shared by draw and recalc so the text
+     * is truncated against the space the badges really occupy.
      */
-    private void drawBadge(Graphics g, int width, boolean mention, int value,
-            boolean highlighted) {
+    private static int badgeDiameter(int value) {
+        String text = value > 99 ? "99+" : Integer.toString(value);
+        return Math.max(Fonts.height, Fonts.bold.stringWidth(text) + 4);
+    }
+
+    /**
+     * A filled circle with a white number in it, Discord style: grey for the
+     * unread count, red for mentions.
+     */
+    private void drawBadge(Graphics g, int x, int diameter, int value, int color) {
         String text = value > 99 ? "99+" : Integer.toString(value);
         int textWidth = Fonts.bold.stringWidth(text);
-        int diameter = Math.max(Fonts.height, textWidth + 4);
-        int x = width - Fonts.height - diameter;
         int y = paddingY + (Fonts.height - diameter) / 2;
 
-        if (mention) {
-            g.setColor(0xDD2222);
-            g.fillArc(x, y, diameter, diameter, 0, 360);
-            g.setColor(0xFFFFFF);
-        }
-        else {
-            g.setColor(highlighted ? Colors.listItemTextSel : Colors.listItemText);
-        }
+        g.setColor(color);
+        g.fillArc(x, y, diameter, diameter, 0, 360);
 
+        g.setColor(0xFFFFFF);
         g.setFont(Fonts.bold);
         g.drawString(text, x + (diameter - textWidth) / 2,
                 paddingY + (Fonts.height - Fonts.bold.getHeight()) / 2,

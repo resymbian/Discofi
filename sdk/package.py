@@ -12,8 +12,13 @@ BIN = os.path.join(ROOT, "bin")
 TARGETS = {
     "discofi": {"lite": False, "debug": False, "max_size": 220000},
     "discofi_samsung": {"lite": False, "debug": False, "max_size": 220000},
-    "discofi_lite": {"lite": True, "debug": False, "max_size": 170000},
-    "discofi_debug": {"lite": False, "debug": True, "max_size": 300000},
+    # The unread and mention counters cost about 4 KB. Raised from 170000 so
+    # the lite build keeps them too, which leaves ~2 KB of room before the
+    # guard trips again.
+    "discofi_lite": {"lite": True, "debug": False, "max_size": 175000},
+    # Unobfuscated, so it grows with every feature; the counters pushed it past
+    # the old 300000 without anything else changing.
+    "discofi_debug": {"lite": False, "debug": True, "max_size": 310000},
 }
 
 
