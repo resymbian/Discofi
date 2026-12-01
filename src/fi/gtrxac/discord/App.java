@@ -47,6 +47,7 @@ public class App extends AppBase {
         // TLSTest.test();
         Settings.load();
         UnreadStore.init();
+        MuteStore.init();
         NotificationPoller.settingsChanged();
         AutoRefreshThread.startThread();
 

@@ -12,6 +12,13 @@ import javax.microedition.lcdui.Displayable;
 public class ChannelListScreen extends ListScreen implements CommandListener {
     public static final int CMD_BACK = 1;
     public static final int CMD_REFRESH = 2;
+    public static final int CMD_MUTE_SERVER = 3;
+
+    private static final Command muteServerCommand =
+        new Command("Mute server", Command.SCREEN, CMD_MUTE_SERVER);
+
+    private static final Command unmuteServerCommand =
+        new Command("Unmute server", Command.SCREEN, CMD_MUTE_SERVER);
 
     private Guild guild;
 
@@ -24,6 +31,7 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
         setCommandListener(this);
         addCommand(new Command("Back", Command.BACK, CMD_BACK));
         addCommand(new Command("Refresh", Command.SCREEN, CMD_REFRESH));
+        updateMuteServerCommand();
         
         loadOrFetchData();
     }
@@ -60,14 +68,30 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
                 fetchData();
                 break;
             }
+            case CMD_MUTE_SERVER: {
+                MuteStore.toggleGuild(guild.id);
+                updateMuteServerCommand();
+                setBannerText(MuteStore.isGuildMuted(guild.id)
+                    ? "Server muted" : "Server unmuted");
+                break;
+            }
         }
+    }
+
+    private void updateMuteServerCommand() {
+        removeCommand(muteServerCommand);
+        removeCommand(unmuteServerCommand);
+        addCommand(MuteStore.isGuildMuted(guild.id)
+            ? unmuteServerCommand : muteServerCommand);
     }
 
     public void itemSelected(Item i) {
         if (i instanceof ListItem) {
             ListItem li = (ListItem) i;
             Channel channel = (Channel) li.object;
-            App.pushScreen(new ChatScreen(channel));
+            ChatScreen chat = new ChatScreen(channel);
+            chat.setGuildID(guild.id);
+            App.pushScreen(chat);
         }
     }
 

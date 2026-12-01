@@ -23,10 +23,13 @@ public class ChatScreen extends ListScreen implements CommandListener {
     public static final int CMD_REFRESH = 99;
     public static final int CMD_DELETE_PROMPT_YES = 100;
     public static final int CMD_DELETE_PROMPT_NO = 101;
+    public static final int CMD_MUTE = 102;
 
     public static final int PAGE_INDETERMINATE = -1;
 
     public Channel channel;
+    /** Guild that owns this channel, when it is not a DM. */
+    public String guildID;
     private Vector messages;
     public int page;
     public boolean hasLoaded;
@@ -53,6 +56,12 @@ public class ChatScreen extends ListScreen implements CommandListener {
     private static final Command deleteCommand =
         new Command("Delete", Command.ITEM, CMD_DELETE);    private static final Command refreshCommand = 
         new Command("Refresh", Command.SCREEN, CMD_REFRESH);
+
+    private static final Command muteCommand =
+        new Command("Mute chat", Command.SCREEN, CMD_MUTE);
+
+    private static final Command unmuteCommand =
+        new Command("Unmute chat", Command.SCREEN, CMD_MUTE);
 
     private static final Command reactCommand =
         new Command("React", Command.ITEM, CMD_REACT);
@@ -83,8 +92,21 @@ public class ChatScreen extends ListScreen implements CommandListener {
         setCommandListener(this);
         addCommand(new Command("Back", Command.BACK, CMD_BACK));
         addCommand(emojiCommand);
+        updateMuteCommand();
 
         fetchMessages(paginationType, paginationMessage, newPage, true);
+    }
+
+    /** Called by the channel list, which knows the guild this channel belongs to. */
+    public void setGuildID(String guildID) {
+        this.guildID = guildID;
+        updateMuteCommand();
+    }
+
+    private void updateMuteCommand() {
+        removeCommand(muteCommand);
+        removeCommand(unmuteCommand);
+        addCommand(MuteStore.isMuted(channel.id, guildID) ? unmuteCommand : muteCommand);
     }
 
     public void fetchMessages(String paginationType, String paginationMessage, int newPage, boolean showLoadingAnimation) {
@@ -195,6 +217,13 @@ public class ChatScreen extends ListScreen implements CommandListener {
             }
             case CMD_REFRESH: {
                 fetchMessages(null, null, 0, false);
+                break;
+            }
+            case CMD_MUTE: {
+                MuteStore.toggleChannel(channel.id);
+                updateMuteCommand();
+                setBannerText(MuteStore.isMuted(channel.id, guildID)
+                    ? "Chat muted" : "Chat unmuted");
                 break;
             }
             case CMD_DELETE_PROMPT_YES: {

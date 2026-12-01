@@ -203,17 +203,18 @@ public class NotificationPoller implements Runnable {
         for (int i = 0; i < mentions.size(); i++) {
             JSONObject message = mentions.getObject(i);
             String channelID = message.getString("channel_id", null);
+            String guildID = message.getString("guild_id", null);
             long messageID = parseID(message.getString("id", null));
             long previous = getLastSeen(channelID);
 
             if (messageID > 0) setLastSeen(channelID, messageID);
 
             if (previous == 0 || messageID <= previous || isChannelOpen(channelID)) continue;
+            if (MuteStore.isMuted(channelID, guildID)) continue;
 
             String location = "Mention";
 
             try {
-                String guildID = message.getString("guild_id", null);
                 if (guildID == null) {
                     location = "DM";
                 }
@@ -254,6 +255,7 @@ public class NotificationPoller implements Runnable {
 
             if (previous == 0 || channel.lastMessageID <= previous ||
                 isChannelOpen(channel.id)) continue;
+            if (MuteStore.isChannelMuted(channel.id)) continue;
 
             String text = "New message";
 
