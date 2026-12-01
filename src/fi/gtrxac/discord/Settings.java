@@ -66,9 +66,17 @@ public class Settings implements RecordIOImpl {
 
     /**
      * Poll Discord in the background and send system notifications through the
-     * optional native Symbian agent. Off by default to avoid battery drain.
+     * optional native Symbian agent. On by default; the settings screen can
+     * still turn it off.
      */
     public static boolean notificationsEnabled = true;
+
+    /**
+     * Version of the notification defaults. A record written before version 1
+     * stored "off" as the initial value, so upgrading has to turn notifications
+     * on once; from then on the user's own choice is preserved.
+     */
+    private static int notificationDefaults = 1;
 
     /** Minutes between two background checks (1, 5 or 15). */
     public static int notificationIntervalMinutes = 1;
@@ -126,6 +134,18 @@ public class Settings implements RecordIOImpl {
             notifyMentions = dis.readBoolean();
         }
         catch (IOException e) {}
+
+        try {
+            notificationDefaults = dis.readUnsignedByte();
+        }
+        catch (IOException e) {
+            notificationDefaults = 0;
+        }
+
+        if (notificationDefaults < 1) {
+            notificationsEnabled = true;
+            notificationDefaults = 1;
+        }
     }
 
     /**
@@ -183,6 +203,7 @@ public class Settings implements RecordIOImpl {
         dos.writeByte(notificationIntervalMinutes);
         dos.writeBoolean(notifyDMs);
         dos.writeBoolean(notifyMentions);
+        dos.writeByte(notificationDefaults);
     }
 
     private Settings() {}

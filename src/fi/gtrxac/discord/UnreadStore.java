@@ -24,10 +24,22 @@ public class UnreadStore {
     private static Hashtable acked;
     private static boolean dirty;
 
+    /**
+     * Message counts are not persisted: they describe what the newest fetched
+     * page contained, and a restart can fetch that page again. Keys are
+     * channel IDs, values are Integer.
+     */
+    private static Hashtable counts;
+    private static Hashtable mentionCounts;
+    private static Hashtable countsAt;
+
     public static void init() {
         states = new Hashtable();
         lastMessages = new Hashtable();
         acked = new Hashtable();
+        counts = new Hashtable();
+        mentionCounts = new Hashtable();
+        countsAt = new Hashtable();
         dirty = false;
 
         try {
@@ -119,6 +131,95 @@ public class UnreadStore {
         return getLastRead(channel.id) < channel.lastMessageID;
     }
 
+    /** Unread messages counted from the channel's newest page, or 0. */
+    public static int getUnreadCount(String channelID) {
+        if (channelID == null) return 0;
+        Integer value = (Integer) counts.get(channelID);
+        return value != null ? value.intValue() : 0;
+    }
+
+    /** Mentions (including replies to my messages) in that same page. */
+    public static int getMentionCount(String channelID) {
+        if (channelID == null) return 0;
+        Integer value = (Integer) mentionCounts.get(channelID);
+        return value != null ? value.intValue() : 0;
+    }
+
+    public static int getUnreadCount(Channel channel) {
+        if (channel == null || !hasUnread(channel)) return 0;
+        return getUnreadCount(channel.id);
+    }
+
+    public static int getMentionCount(Channel channel) {
+        if (channel == null || !hasUnread(channel)) return 0;
+        return getMentionCount(channel.id);
+    }
+
+    public static void setCounts(String channelID, int unread, int mentions) {
+        if (channelID == null) return;
+        counts.put(channelID, new Integer(unread));
+        mentionCounts.put(channelID, new Integer(mentions));
+        countsAt.put(channelID, new Long(System.currentTimeMillis()));
+    }
+
+    /** True while a count fetched less than {@code millis} ago can be reused. */
+    public static boolean countsAreFresh(String channelID, long millis) {
+        if (channelID == null) return false;
+        Long at = (Long) countsAt.get(channelID);
+        return at != null && System.currentTimeMillis() - at.longValue() < millis;
+    }
+
+    public static void clearCounts(String channelID) {
+        if (channelID == null) return;
+        counts.remove(channelID);
+        mentionCounts.remove(channelID);
+        countsAt.remove(channelID);
+    }
+
+    /** Sum of the known per-channel unread counts of a server. */
+    public static int guildUnreadCount(Guild guild) {
+        Account acc = Accounts.getActive();
+        if (acc == null || guild == null) return 0;
+
+        Vector categories = acc.channelCache.get(guild.id);
+        if (categories == null) return 0;
+
+        int total = 0;
+
+        for (int i = 0; i < categories.size(); i++) {
+            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
+
+            for (int j = 0; j < category.children.size(); j++) {
+                Channel channel = (Channel) category.children.elementAt(j);
+                applyLastMessageID(channel);
+                total += getUnreadCount(channel);
+            }
+        }
+        return total;
+    }
+
+    /** Sum of the known per-channel mention counts of a server. */
+    public static int guildMentionCount(Guild guild) {
+        Account acc = Accounts.getActive();
+        if (acc == null || guild == null) return 0;
+
+        Vector categories = acc.channelCache.get(guild.id);
+        if (categories == null) return 0;
+
+        int total = 0;
+
+        for (int i = 0; i < categories.size(); i++) {
+            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
+
+            for (int j = 0; j < category.children.size(); j++) {
+                Channel channel = (Channel) category.children.elementAt(j);
+                applyLastMessageID(channel);
+                total += getMentionCount(channel);
+            }
+        }
+        return total;
+    }
+
     public static boolean guildHasUnread(Guild guild) {
         Account acc = Accounts.getActive();
         if (acc == null || guild == null) return false;
@@ -150,6 +251,8 @@ public class UnreadStore {
             states.put(channel.id, new Long(messageID));
             dirty = true;
         }
+
+        clearCounts(channel.id);
 
         Long lastAck = (Long) acked.get(channel.id);
         if (lastAck == null || messageID > lastAck.longValue()) {

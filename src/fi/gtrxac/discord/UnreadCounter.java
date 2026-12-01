@@ -1,0 +1,284 @@
+package fi.gtrxac.discord;
+
+import cc.nnproject.json.*;
+import fi.gtrxac.bluewap.ui.AppBase;
+import fi.gtrxac.bluewap.ui.Screen;
+import fi.gtrxac.discord.model.*;
+import java.util.*;
+
+/**
+ * Counts unread messages and mentions per channel.
+ *
+ * Discord sends read-state totals only over the gateway, which this client
+ * does not have, so the count is measured: one REST request per channel that
+ * has something newer than the locally stored last-read ID, over the same
+ * "messages after" page the chat itself would load. The result is cached for a
+ * minute, and the work is done on a single background thread so opening a
+ * server never blocks on it.
+ *
+ * A mention is a message that mentions the account, mentions @everyone, names
+ * one of the account's roles, or replies to one of the account's messages.
+ * Direct messages count every unread message as a mention, which is what the
+ * red badge means in the DM tab.
+ */
+public class UnreadCounter implements Runnable {
+    /** Counts older than this are fetched again. */
+    private static final long FRESH_MILLIS = 60000L;
+    /** One page is enough to show a useful number without hogging the link. */
+    private static final int PAGE = 100;
+
+    private static final Object LOCK = new Object();
+    private static UnreadCounter instance;
+
+    private static final class Job {
+        final Channel channel;
+        final String guildID;
+
+        Job(Channel channel, String guildID) {
+            this.channel = channel;
+            this.guildID = guildID;
+        }
+    }
+
+    private final Vector queue = new Vector();
+    private final Hashtable queued = new Hashtable();
+    private final Hashtable roleCache = new Hashtable();
+    private volatile boolean running = true;
+
+    private UnreadCounter() {}
+
+    private static synchronized UnreadCounter ensure() {
+        if (instance == null) {
+            instance = new UnreadCounter();
+            Thread t = new Thread(instance);
+            t.start();
+        }
+        return instance;
+    }
+
+    /** Queue one channel; cheap and safe to call from any thread. */
+    public static void request(Channel channel, String guildID) {
+        if (channel == null || channel.id == null) return;
+
+        synchronized (LOCK) {
+            UnreadCounter counter = ensure();
+            synchronized (counter.queued) {
+                if (counter.queued.containsKey(channel.id)) return;
+                // Keep a bounded queue: a server list with hundreds of channels
+                // must not turn into hundreds of back-to-back requests.
+                if (counter.queued.size() >= 80) return;
+                counter.queued.put(channel.id, channel.id);
+                counter.queue.addElement(new Job(channel, guildID));
+            }
+        }
+    }
+
+    /** Queue every channel of a server that currently shows as unread. */
+    public static void requestGuild(Guild guild) {
+        Account acc = Accounts.getActive();
+        if (acc == null || guild == null) return;
+
+        Vector categories = acc.channelCache.get(guild.id);
+        if (categories == null) return;
+
+        for (int i = 0; i < categories.size(); i++) {
+            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
+
+            for (int j = 0; j < category.children.size(); j++) {
+                Channel channel = (Channel) category.children.elementAt(j);
+                UnreadStore.applyLastMessageID(channel);
+                if (UnreadStore.hasUnread(channel)) {
+                    request(channel, guild.id);
+                }
+            }
+        }
+    }
+
+    public void run() {
+        // Resolving the account's own ID once makes mention and reply checks a
+        // string comparison instead of a second request per message.
+        try {
+            Account acc = Accounts.getActive();
+            if (acc != null && acc.selfID == null) acc.fetchUserProfile();
+        }
+        catch (Throwable ignored) {}
+
+        while (running) {
+            Job job = null;
+
+            synchronized (queued) {
+                if (queue.size() > 0) {
+                    job = (Job) queue.elementAt(0);
+                    queue.removeElementAt(0);
+                }
+            }
+
+            if (job == null) {
+                sleep(400);
+                continue;
+            }
+
+            try {
+                count(job);
+            }
+            catch (Throwable t) {
+                t.printStackTrace();
+            }
+            finally {
+                synchronized (queued) {
+                    queued.remove(job.channel.id);
+                }
+            }
+
+            App.repaint();
+            refreshVisibleLists();
+        }
+    }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        }
+        catch (InterruptedException e) {}
+    }
+
+    private void count(Job job) throws DiscordException {
+        Account acc = Accounts.getActive();
+        Channel channel = job.channel;
+
+        if (acc == null || channel == null) return;
+
+        // The user may have read the channel while this job waited in line.
+        UnreadStore.applyLastMessageID(channel);
+        if (!UnreadStore.hasUnread(channel)) {
+            UnreadStore.clearCounts(channel.id);
+            return;
+        }
+
+        if (UnreadStore.countsAreFresh(channel.id, FRESH_MILLIS)) return;
+
+        long lastRead = UnreadStore.getLastRead(channel.id);
+        JSONArray messages = (JSONArray) acc.fetchJSON(
+                "/channels/" + channel.id + "/messages?after=" + lastRead
+                        + "&limit=" + PAGE);
+
+        int unread = messages.size();
+        boolean direct = channel instanceof DMChannel;
+        int mentions = 0;
+
+        for (int i = 0; i < unread; i++) {
+            try {
+                JSONObject message = messages.getObject(i);
+                if (direct || isMention(message, job.guildID)) mentions++;
+            }
+            catch (Throwable ignored) {}
+        }
+
+        UnreadStore.setCounts(channel.id, unread, mentions);
+    }
+
+    /**
+     * Whether a raw message object mentions the active account. Deliberately
+     * JSON-level: building a full Message for every fetched row would cost far
+     * more heap than this needs.
+     */
+    private boolean isMention(JSONObject message, String guildID) {
+        Account acc = Accounts.getActive();
+        if (acc == null || acc.selfID == null) return false;
+
+        String authorID = authorID(message);
+        if (acc.selfID.equals(authorID)) return false;
+
+        try {
+            if (message.getBoolean("mention_everyone", false)) return true;
+        }
+        catch (Throwable ignored) {}
+
+        if (containsID(message, "mentions", acc.selfID)) return true;
+
+        // A reply to one of my messages is a mention for notification purposes
+        // even when Discord itself does not add it to the mentions list.
+        try {
+            JSONObject reply = message.getObject("referenced_message");
+            if (reply != null && acc.selfID.equals(authorID(reply))) return true;
+        }
+        catch (Throwable ignored) {}
+
+        // Role mentions only become visible once the account's roles in that
+        // server are known. The result is cached per server for this session.
+        if (guildID != null) {
+            Vector roles = rolesFor(guildID);
+            if (roles != null && roles.size() > 0) {
+                try {
+                    JSONArray mentioned = message.getArray("mention_roles");
+                    for (int i = 0; i < mentioned.size(); i++) {
+                        Object role = mentioned.get(i);
+                        if (role != null && roles.indexOf(role.toString()) >= 0) {
+                            return true;
+                        }
+                    }
+                }
+                catch (Throwable ignored) {}
+            }
+        }
+        return false;
+    }
+
+    private static String authorID(JSONObject message) {
+        try {
+            return message.getObject("author").getString("id", null);
+        }
+        catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static boolean containsID(JSONObject message, String key, String id) {
+        try {
+            JSONArray list = message.getArray(key);
+            for (int i = 0; i < list.size(); i++) {
+                JSONObject item = list.getObject(i);
+                if (id.equals(item.getString("id", null))) return true;
+            }
+        }
+        catch (Throwable ignored) {}
+        return false;
+    }
+
+    private Vector rolesFor(String guildID) {
+        if (roleCache.containsKey(guildID)) {
+            return (Vector) roleCache.get(guildID);
+        }
+
+        Vector roles = new Vector();
+        try {
+            Account acc = Accounts.getActive();
+            if (acc != null) {
+                JSONObject member = (JSONObject) acc.fetchJSON(
+                        "/guilds/" + guildID + "/members/@me");
+                JSONArray list = member.getArray("roles");
+                for (int i = 0; i < list.size(); i++) {
+                    roles.addElement(list.getString(i));
+                }
+            }
+        }
+        catch (Throwable ignored) {}
+
+        roleCache.put(guildID, roles);
+        return roles;
+    }
+
+    /** Repaint already happens; this refreshes the loaded item objects too. */
+    private static void refreshVisibleLists() {
+        try {
+            Screen current = AppBase.getCurrentScreen();
+            if (current instanceof ChannelListScreen) {
+                ((ChannelListScreen) current).updateUnreadIndicators();
+            }
+            else if (current instanceof MainScreen) {
+                ((MainScreen) current).updateUnreadIndicators();
+            }
+        }
+        catch (Throwable ignored) {}
+    }
+}

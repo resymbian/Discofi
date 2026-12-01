@@ -140,6 +140,9 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
 
                 ListItem item = new ListItem(channel.name, channel);
                 item.unread = UnreadStore.hasUnread(channel);
+                item.unreadCount = UnreadStore.getUnreadCount(channel);
+                item.mentionCount = UnreadStore.getMentionCount(channel);
+                if (item.unread) UnreadCounter.request(channel, guild.id);
                 addItem(item);
             }
         }
@@ -153,7 +156,11 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
 
             ListItem li = (ListItem) item;
             if (li.object instanceof Channel) {
-                li.unread = UnreadStore.hasUnread((Channel) li.object);
+                Channel channel = (Channel) li.object;
+                li.unread = UnreadStore.hasUnread(channel);
+                li.unreadCount = UnreadStore.getUnreadCount(channel);
+                li.mentionCount = UnreadStore.getMentionCount(channel);
+                if (li.unread) UnreadCounter.request(channel, guild.id);
                 li.needRecalc();
             }
         }

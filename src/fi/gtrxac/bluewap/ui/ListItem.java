@@ -17,6 +17,10 @@ public class ListItem extends Item {
     private String displayText;
     public Object object;
     public boolean unread;
+    /** Messages known to be unread; 0 when no count has been fetched yet. */
+    public int unreadCount;
+    /** Mentions (and replies) among those messages; drawn in a red circle. */
+    public int mentionCount;
 
     private static int paddingY;
     private static int imageHash;
@@ -52,7 +56,13 @@ public class ListItem extends Item {
         g.setFont(Fonts.plain);
         g.drawString(displayText, Fonts.height/4, paddingY, 0);
 
-        if (unread) {
+        if (mentionCount > 0) {
+            drawBadge(g, width, true, mentionCount, highlighted);
+        }
+        else if (unreadCount > 0) {
+            drawBadge(g, width, false, unreadCount, highlighted);
+        }
+        else if (unread) {
             int dotSize = Math.max(5, Fonts.height/4);
             int dotX = width - Fonts.height - dotSize;
             int dotY = paddingY + (Fonts.height - dotSize) / 2;
@@ -77,6 +87,7 @@ public class ListItem extends Item {
 
         int textWidth = width - Fonts.height/4 - Fonts.height - Fonts.height/3;
         if (unread) textWidth -= Fonts.height;
+        if (unreadCount > 0 || mentionCount > 0) textWidth -= Fonts.height/2;
         displayText = Util.stringToWidth(text, Fonts.plain, textWidth);
 
         int newImageSize = Fonts.height;
@@ -87,6 +98,34 @@ public class ListItem extends Item {
             arrowImage = createArrowImage(newImageSize, Colors.listItemArrow);
             imageHash = newImageHash;
         }
+    }
+
+    /**
+     * Unread count at the right edge. Mentions use the red circle Discord
+     * shows; ordinary unread messages use plain bold text so the two never
+     * look alike.
+     */
+    private void drawBadge(Graphics g, int width, boolean mention, int value,
+            boolean highlighted) {
+        String text = value > 99 ? "99+" : Integer.toString(value);
+        int textWidth = Fonts.bold.stringWidth(text);
+        int diameter = Math.max(Fonts.height, textWidth + 4);
+        int x = width - Fonts.height - diameter;
+        int y = paddingY + (Fonts.height - diameter) / 2;
+
+        if (mention) {
+            g.setColor(0xDD2222);
+            g.fillArc(x, y, diameter, diameter, 0, 360);
+            g.setColor(0xFFFFFF);
+        }
+        else {
+            g.setColor(highlighted ? Colors.listItemTextSel : Colors.listItemText);
+        }
+
+        g.setFont(Fonts.bold);
+        g.drawString(text, x + (diameter - textWidth) / 2,
+                paddingY + (Fonts.height - Fonts.bold.getHeight()) / 2,
+                Graphics.TOP | Graphics.LEFT);
     }
 
     private Image createArrowImage(int size, int color) {

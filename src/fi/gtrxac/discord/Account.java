@@ -33,6 +33,8 @@ public class Account {
 
     public String token = "";
     public String username;
+    /** Cached /users/@me ID; not persisted because it is fetched per session. */
+    public static String selfID;
     public int connectionMode;
     public String apiUrl = "";
     public String cdnUrl = "";
@@ -472,6 +474,7 @@ public class Account {
 
         String globalName = me.getString("global_name", null);
         username = globalName != null ? globalName : me.getString("username", null);
+        selfID = me.getString("id", selfID);
     }
 
 //#ifndef NO_BLUETOOTH

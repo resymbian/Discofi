@@ -111,6 +111,9 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
             Guild g = (Guild) guilds.elementAt(i);
             ListItem item = new ListItem(g.getName(), g);
             item.unread = UnreadStore.guildHasUnread(g);
+            item.unreadCount = UnreadStore.guildUnreadCount(g);
+            item.mentionCount = UnreadStore.guildMentionCount(g);
+            if (item.unread) UnreadCounter.requestGuild(g);
             guildsTab.addItem(item);
         }
     }
@@ -124,6 +127,10 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
             UnreadStore.applyLastMessageID(c);
             ListItem item = new ListItem(c.getName(), c);
             item.unread = UnreadStore.hasUnread(c);
+            item.unreadCount = UnreadStore.getUnreadCount(c);
+            // Every unread DM is a red badge, as if it were a mention.
+            item.mentionCount = item.unread ? item.unreadCount : 0;
+            if (item.unread) UnreadCounter.request(c, null);
             dmsTab.addItem(item);
         }
     }
@@ -153,10 +160,17 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
 
             ListItem li = (ListItem) item;
             if (li.object instanceof Guild) {
-                li.unread = UnreadStore.guildHasUnread((Guild) li.object);
+                Guild guild = (Guild) li.object;
+                li.unread = UnreadStore.guildHasUnread(guild);
+                li.unreadCount = UnreadStore.guildUnreadCount(guild);
+                li.mentionCount = UnreadStore.guildMentionCount(guild);
             }
             else if (li.object instanceof DMChannel) {
-                li.unread = UnreadStore.hasUnread((DMChannel) li.object);
+                DMChannel dm = (DMChannel) li.object;
+                UnreadStore.applyLastMessageID(dm);
+                li.unread = UnreadStore.hasUnread(dm);
+                li.unreadCount = UnreadStore.getUnreadCount(dm);
+                li.mentionCount = li.unread ? li.unreadCount : 0;
             }
             li.needRecalc();
         }

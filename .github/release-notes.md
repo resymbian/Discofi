@@ -3,6 +3,18 @@
 > emulator/debug demo, not yet with a real Discord account on a Nokia E51.
 > Back up your data and report the rough edges.
 
+## 1.7.0
+
+- **Unread counts** on the server list, the DM list and every channel of a
+  server. The number is measured from the newest page of messages after your
+  last-read mark, in the background, and cached for a minute.
+- **Mentions and replies** are counted separately and drawn in a red circle on
+  the channel, server or DM row. A reply to one of your messages counts as a
+  mention, as does a role mention or `@everyone`. Unread DMs are shown the same
+  way.
+- **Background notifications are on by default** for fresh installs, and an
+  upgrade turns them on once even if an older settings record had them off.
+
 ## 1.6.0
 
 - New **Mute except mentions** mode for chats, servers and channels. A muted
