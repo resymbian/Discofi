@@ -91,7 +91,7 @@ public class Settings implements RecordIOImpl {
             Accounts.setActive(activeAccount);
         }
 
-        fontSize = dis.readUnsignedByte();
+        fontSize = validFontSize(dis.readUnsignedByte());
         getPairedDeviceNames = dis.readBoolean();
 
         int deviceNameCount = dis.readInt();
@@ -120,11 +120,34 @@ public class Settings implements RecordIOImpl {
         // older settings record, so keep the defaults above.
         try {
             notificationsEnabled = dis.readBoolean();
-            notificationIntervalMinutes = dis.readUnsignedByte();
+            notificationIntervalMinutes =
+                validNotificationInterval(dis.readUnsignedByte());
             notifyDMs = dis.readBoolean();
             notifyMentions = dis.readBoolean();
         }
         catch (IOException e) {}
+    }
+
+    /**
+     * A settings record written by another build (or damaged) can carry a font
+     * size that Font.getFont rejects with an IllegalArgumentException. That
+     * used to kill the MIDlet in the Settings static initializer before any UI
+     * existed, so an upgrade appeared to brick the app. Fall back to the
+     * default instead of trusting the stored byte.
+     */
+    private static int validFontSize(int size) {
+        if (size == Font.SIZE_SMALL || size == Font.SIZE_MEDIUM
+                || size == Font.SIZE_LARGE) {
+            return size;
+        }
+        return Font.SIZE_SMALL;
+    }
+
+    private static int validNotificationInterval(int minutes) {
+        if (minutes == 1 || minutes == 5 || minutes == 15) {
+            return minutes;
+        }
+        return 1;
     }
 
     public void writeData(DataOutputStream dos) throws IOException {
