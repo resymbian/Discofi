@@ -4,6 +4,7 @@ import cc.nnproject.json.JSONObject;
 import fi.gtrxac.bluewap.ui.AppBase;
 import fi.gtrxac.bluewap.ui.AppCanvas;
 import fi.gtrxac.bluewap.ui.Dialog;
+import fi.gtrxac.bluewap.ui.ListItem;
 import fi.gtrxac.bluewap.ui.ListScreen;
 import fi.gtrxac.bluewap.ui.Screen;
 import fi.gtrxac.discord.model.Attachment;
@@ -177,6 +178,48 @@ public class DiscofiSelfTest extends App {
             composePicker.keyEvent(0, Canvas.FIRE);
             check("emoji added to outgoing draft", chat.messageDraft.length() > 0);
         }
+
+        // Unread indicators: a channel with unread messages and some mentions
+        // must paint two circles, grey and red, with white digits inside.
+        ListItem badgeItem = new ListItem("general", channel);
+        badgeItem.unread = true;
+        badgeItem.unreadCount = 12;
+        badgeItem.mentionCount = 3;
+        badgeItem.recalc(240, chat, null);
+
+        Image badgeImage = Image.createImage(240, badgeItem.height);
+        Graphics bg = badgeImage.getGraphics();
+        bg.setColor(0x000000);
+        bg.fillRect(0, 0, 240, badgeItem.height);
+        badgeItem.draw(bg, chat, 240, false);
+
+        int[] pixels = new int[240 * badgeItem.height];
+        badgeImage.getRGB(pixels, 0, 240, 0, 0, 240, badgeItem.height);
+
+        int grey = 0, red = 0, white = 0;
+        for (int i = 0; i < pixels.length; i++) {
+            int p = pixels[i] & 0x00FFFFFF;
+            if (p == 0x4F545C) grey++;
+            else if (p == 0xDD2222) red++;
+            else if (((p >> 16) & 0xFF) > 200 && ((p >> 8) & 0xFF) > 200 && (p & 0xFF) > 200) {
+                // Antialiasing means few pixels are exactly white.
+                white++;
+            }
+        }
+
+        System.out.println("badge pixels: grey=" + grey + " red=" + red + " white=" + white);
+        check("unread badge drawn", grey > 20);
+        check("mention badge drawn", red > 20);
+        check("badge digits drawn", white > 8);
+
+        // Counts survive the store round trip and are dropped once read.
+        UnreadStore.setCounts(channel.id, 7, 2);
+        check("unread count stored", UnreadStore.getUnreadCount(channel.id) == 7);
+        check("mention count stored", UnreadStore.getMentionCount(channel.id) == 2);
+        check("counts are fresh right after storing",
+            UnreadStore.countsAreFresh(channel.id, 60000));
+        UnreadStore.clearCounts(channel.id);
+        check("counts cleared on read", UnreadStore.getUnreadCount(channel.id) == 0);
 
     }
 }

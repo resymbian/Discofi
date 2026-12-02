@@ -130,6 +130,10 @@ public class UnreadCounter implements Runnable {
                 }
             }
 
+            // Space out the requests so a server with many unread channels
+            // does not trip Discord's per-route rate limit.
+            sleep(250);
+
             App.repaint();
             refreshVisibleLists();
         }
@@ -158,9 +162,7 @@ public class UnreadCounter implements Runnable {
         if (UnreadStore.countsAreFresh(channel.id, FRESH_MILLIS)) return;
 
         long lastRead = UnreadStore.getLastRead(channel.id);
-        JSONArray messages = (JSONArray) acc.fetchJSON(
-                "/channels/" + channel.id + "/messages?after=" + lastRead
-                        + "&limit=" + PAGE);
+        JSONArray messages = fetchAfter(acc, channel.id, lastRead);
 
         int unread = messages.size();
         boolean direct = channel instanceof DMChannel;
@@ -175,6 +177,37 @@ public class UnreadCounter implements Runnable {
         }
 
         UnreadStore.setCounts(channel.id, unread, mentions);
+    }
+
+    /**
+     * Fetch the messages newer than {@code lastRead}.
+     *
+     * Counting a whole server fires one request per channel in quick
+     * succession, and a single 429 or a dropped connection used to leave that
+     * channel without a number until the next launch. Retry twice before
+     * giving up, with a pause between attempts.
+     */
+    private static JSONArray fetchAfter(Account acc, String channelID, long lastRead)
+            throws DiscordException {
+        DiscordException last = null;
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (attempt > 0) sleep(1500L * attempt);
+
+            try {
+                return (JSONArray) acc.fetchJSON(
+                        "/channels/" + channelID + "/messages?after=" + lastRead
+                                + "&limit=" + PAGE);
+            }
+            catch (DiscordException e) {
+                last = e;
+            }
+            catch (Exception e2) {
+                last = new DiscordException(e2);
+            }
+        }
+
+        throw last;
     }
 
     /**

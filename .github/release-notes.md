@@ -3,6 +3,14 @@
 > emulator/debug demo, not yet with a real Discord account on a Nokia E51.
 > Back up your data and report the rough edges.
 
+## 1.7.1
+
+* The unread counter retries a failed message fetch twice, with a pause, and
+  spaces out the requests when counting a whole server. One 429 or one dropped
+  connection used to leave that channel without a number until the next launch.
+* Added a test that renders an item with both counters and checks the grey and
+  red circles and their digits, so the drawing itself is covered.
+
 ## 1.7.0
 
 - **Unread counts** on the server list, the DM list and every channel of a
