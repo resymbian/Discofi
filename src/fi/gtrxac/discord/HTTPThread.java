@@ -275,8 +275,11 @@ public class HTTPThread extends Thread {
 
     private void runFetchGuildChannels() throws DiscordException {
         ChannelListScreen list = (ChannelListScreen) callerScreen;
-        list.removeAllItems();
-        list.addItem(new LoadingItem());
+        // Keep the cached list on screen while the fresh one downloads; only a
+        // screen with nothing to show gets the loading row.
+        if (list.getItemCount() == 0) {
+            list.addItem(new LoadingItem());
+        }
 
         try {
             JSONArray channelsJson = (JSONArray) acc.fetchJSON("/guilds/" + guild.id + "/channels");
@@ -299,7 +302,8 @@ public class HTTPThread extends Thread {
      * Parse fetched channel list into sorted categories and channels.
      * Returns vector of ChannelCategory.
      */
-    private Vector parseGuildChannels(JSONArray channelsJson) {
+    /** Also used by the background refresher to rebuild a cached channel list. */
+    public static Vector parseGuildChannels(JSONArray channelsJson) {
         int numChannels = channelsJson.size();
 
         Vector sortedChannels = new Vector();
@@ -368,7 +372,7 @@ public class HTTPThread extends Thread {
         return categories;
     }
 
-    private void groupChannelsIntoCategories(Vector channels, Vector categories) {
+    private static void groupChannelsIntoCategories(Vector channels, Vector categories) {
         for (int i = 0; i < channels.size(); i++) {
             JSONObject channelJson = (JSONObject) channels.elementAt(i);
             String parentID = channelJson.getString("parent_id", null);

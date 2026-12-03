@@ -17,8 +17,11 @@ such as the **Nokia E51**.
   install the [nnproject TLS 1.2 patch](https://nnproject.cc/tls/), jailbreak
   with RomPatcher/installserver, and install the generic JAR.
 * Unread indicators are local read-state comparisons against each channel's
-  `last_message_id`. They use no gateway and no extra HTTP requests; reads made
-  on another device may not be reflected until this client acknowledges them.
+  `last_message_id`. A background thread refetches the channel list of every
+  server every 30 seconds (also while the app is in the background), so new
+  channels and unread/mention totals stay current without opening the Refresh
+  command. Reads made on another device may still need this client to
+  acknowledge the channel.
 * Optional background notifications use REST polling (no gateway) and, on the
   E51, a small native SISX companion called
   [NotiHelper](https://github.com/resymbian/NotiHelper) that shows a system note

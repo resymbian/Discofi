@@ -23,7 +23,7 @@ import java.util.*;
  */
 public class UnreadCounter implements Runnable {
     /** Counts older than this are fetched again. */
-    private static final long FRESH_MILLIS = 60000L;
+    private static final long FRESH_MILLIS = 20000L;
     /** One page is enough to show a useful number without hogging the link. */
     private static final int PAGE = 100;
 

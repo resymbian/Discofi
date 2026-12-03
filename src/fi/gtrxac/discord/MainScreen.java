@@ -153,6 +153,11 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         App.repaint();
     }
 
+    /** Pick up channel caches and DM state refreshed by the background thread. */
+    public void refreshFromBackground() {
+        updateUnreadIndicators();
+    }
+
     private void updateUnreadItems(ListView list) {
         for (int i = 0; i < list.items.size(); i++) {
             Item item = (Item) list.items.elementAt(i);
@@ -167,6 +172,13 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
             }
             else if (li.object instanceof DMChannel) {
                 DMChannel dm = (DMChannel) li.object;
+                // The DM list is refetched in the background; the item still
+                // points at the previous object, so copy the fresh ID over.
+                DMChannel fresh = findDMChannel(dm.id);
+                if (fresh != null) {
+                    dm = fresh;
+                    li.object = fresh;
+                }
                 UnreadStore.applyLastMessageID(dm);
                 li.unread = UnreadStore.hasUnread(dm);
                 li.unreadCount = UnreadStore.getUnreadCount(dm);
@@ -174,6 +186,20 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
             }
             li.needRecalc();
         }
+    }
+
+    private DMChannel findDMChannel(String channelID) {
+        try {
+            Vector dms = acc.getDMChannels(false);
+            for (int i = 0; i < dms.size(); i++) {
+                DMChannel dm = (DMChannel) dms.elementAt(i);
+                if (dm.id.equals(channelID)) return dm;
+            }
+        }
+        catch (DiscordException e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 
     public void showErrorOnTab(int tabIndex) {

@@ -430,7 +430,7 @@ public class ChatScreen extends ListScreen implements CommandListener {
         Screen previous = App.getPreviousScreen();
 
         if (previous instanceof ChannelListScreen) {
-            ((ChannelListScreen) previous).updateUnreadIndicators();
+            ((ChannelListScreen) previous).refreshFromBackground();
         }
         else if (previous instanceof MainScreen) {
             ((MainScreen) previous).updateUnreadIndicators();

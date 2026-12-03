@@ -3,6 +3,18 @@
 > emulator/debug demo, not yet with a real Discord account on a Nokia E51.
 > Back up your data and report the rough edges.
 
+## 1.7.2
+
+* The server and channel lists now refresh themselves every 30 seconds, even
+  while the MIDlet is in the background. Each pass refetches every server's
+  channel list, so new channels appear without Options > Refresh, and it asks
+  for the unread/mention totals of every channel whose `last_message_id` moved.
+* Unread numbers therefore stop sitting at zero on the server list and update
+  while you are on another screen. DM badges are refreshed the same way.
+* The cached channel list stays on screen while its fresh copy downloads, and
+  a list only repopulates when its channel IDs actually changed, preserving the
+  selection and scroll position.
+
 ## 1.7.1
 
 * The unread counter retries a failed message fetch twice, with a pause, and

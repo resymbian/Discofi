@@ -23,6 +23,7 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
         new Command("Unmute server", Command.SCREEN, CMD_MUTE_SERVER);
 
     private Guild guild;
+    private final Vector channelIDs = new Vector();
 
     public ChannelListScreen(Guild guild) {
         super();
@@ -49,9 +50,9 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
         if (cachedChannels != null) {
             populate(cachedChannels);
         }
-        else {
-            fetchData();
-        }
+        // Always ask for the live list: channels created on another device
+        // must appear without opening Options > Refresh.
+        fetchData();
     }
 
     private void fetchData() {
@@ -125,6 +126,7 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
 
     public void populate(Vector categories) {
         removeAllItems();
+        channelIDs.setSize(0);
 
         for (int i = 0; i < categories.size(); i++) {
             ChannelCategory category = (ChannelCategory) categories.elementAt(i);
@@ -138,6 +140,7 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
                 Channel channel = (Channel) category.children.elementAt(j);
                 UnreadStore.applyLastMessageID(channel);
 
+                channelIDs.addElement(channel.id);
                 ListItem item = new ListItem(channel.name, channel);
                 item.unread = UnreadStore.hasUnread(channel);
                 item.unreadCount = UnreadStore.getUnreadCount(channel);
@@ -146,6 +149,57 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
                 addItem(item);
             }
         }
+    }
+
+    /**
+     * Apply a channel list fetched by the background refresher. Repopulating
+     * only when the IDs changed keeps the selection and scroll position stable
+     * while the unread numbers update in place.
+     */
+    public void refreshFromBackground() {
+        Account acc = Accounts.getActive();
+        if (acc == null) return;
+
+        Vector categories = acc.channelCache.get(guild.id);
+        if (categories == null) return;
+
+        Vector freshIDs = new Vector();
+        for (int i = 0; i < categories.size(); i++) {
+            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
+            for (int j = 0; j < category.children.size(); j++) {
+                freshIDs.addElement(((Channel) category.children.elementAt(j)).id);
+            }
+        }
+
+        if (freshIDs.equals(channelIDs)) {
+            updateUnreadIndicators();
+            return;
+        }
+
+        String selectedID = null;
+        if (highlightedIndex >= 0 && highlightedIndex < items.size()) {
+            Item item = (Item) items.elementAt(highlightedIndex);
+            if (item instanceof ListItem && ((ListItem) item).object instanceof Channel) {
+                selectedID = ((Channel) ((ListItem) item).object).id;
+            }
+        }
+        int previousScroll = scroll;
+
+        populate(categories);
+
+        if (selectedID != null) {
+            for (int i = 0; i < items.size(); i++) {
+                Item item = (Item) items.elementAt(i);
+                if (item instanceof ListItem && ((ListItem) item).object instanceof Channel
+                        && selectedID.equals(((Channel) ((ListItem) item).object).id)) {
+                    highlightedIndex = i;
+                    break;
+                }
+            }
+        }
+        scroll = previousScroll;
+        needRecalc();
+        App.repaint();
     }
 
     /** Refresh unread dots after returning from a chat. */
