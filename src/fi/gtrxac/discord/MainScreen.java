@@ -20,6 +20,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
     public static final int CMD_CLEAN_VIDEOS = 5;
     public static final int CMD_MUTE = 6;
     public static final int CMD_MUTE_MENTIONS = 7;
+    public static final int CMD_MARK_READ = 8;
     public static final int CMD_QUIT_PROMPT_YES = 100;
     public static final int CMD_QUIT_PROMPT_NO = 101;
 
@@ -59,6 +60,8 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
         addCommand(new Command("Mute/unmute", Command.SCREEN, CMD_MUTE));
         addCommand(new Command("Mute except mentions", Command.SCREEN,
             CMD_MUTE_MENTIONS));
+        addCommand(new Command("Mark as read", Command.SCREEN,
+            CMD_MARK_READ));
     }
 
     private void createGuildsTab() {
@@ -251,6 +254,10 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                 muteSelected(true);
                 break;
             }
+            case CMD_MARK_READ: {
+                markSelectedRead();
+                break;
+            }
             case CMD_CLEAN_VIDEOS: {
                 try {
                     VideoLauncher.cleanupStale();
@@ -269,6 +276,27 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                 App.popScreen();
                 break;
             }
+        }
+    }
+
+    /** Mark the highlighted server or DM as read. */
+    private void markSelectedRead() {
+        ListView tab = getCurrentTab();
+        if (tab.items.size() == 0) return;
+
+        Item item = (Item) tab.items.elementAt(tab.highlightedIndex);
+        if (!(item instanceof ListItem)) return;
+
+        Object target = ((ListItem) item).object;
+        if (target instanceof DMChannel) {
+            UnreadStore.markChannelRead((DMChannel) target);
+            updateUnreadIndicators();
+            showMuteStatus("Chat marked as read");
+        }
+        else if (target instanceof Guild) {
+            UnreadStore.markGuildRead((Guild) target);
+            updateUnreadIndicators();
+            showMuteStatus("Server marked as read");
         }
     }
 

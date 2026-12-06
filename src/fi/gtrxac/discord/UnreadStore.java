@@ -32,6 +32,9 @@ public class UnreadStore {
     private static Hashtable counts;
     private static Hashtable mentionCounts;
     private static Hashtable countsAt;
+    // Baseline snowflake when the app starts so only messages arriving while
+    // the app is running are counted as unread ("no leer hasta el infinito").
+    private static final long SESSION_START_SNOWFLAKE = installSnowflake();
     // Flat channel list per guild kept in memory so server badges are not
     // lost when ChannelCache (size 5) evicts earlier guilds.
     private static final Hashtable guildChannels = new Hashtable();
@@ -126,7 +129,8 @@ public class UnreadStore {
     public static long getLastRead(String channelID) {
         Long value = (Long) states.get(channelID);
         if (value == null) value = (Long) states.get("0");
-        return (value != null) ? value.longValue() : 0;
+        long stored = (value != null) ? value.longValue() : 0;
+        return stored > SESSION_START_SNOWFLAKE ? stored : SESSION_START_SNOWFLAKE;
     }
 
     public static boolean hasUnread(Channel channel) {
@@ -177,6 +181,35 @@ public class UnreadStore {
         counts.remove(channelID);
         mentionCounts.remove(channelID);
         countsAt.remove(channelID);
+    }
+
+    /** Mark a single channel or DM as read up to its latest message or now. */
+    public static void markChannelRead(Channel channel) {
+        if (channel == null || channel.id == null) return;
+        applyLastMessageID(channel);
+        long target = Math.max(channel.lastMessageID, installSnowflake());
+        markRead(channel, target);
+        saveIfDirty();
+    }
+
+    /** Mark every known channel in a server as read. */
+    public static void markGuildRead(Guild guild) {
+        if (guild == null) return;
+        Vector channels = getGuildChannels(guild.id);
+        long now = installSnowflake();
+        if (channels != null) {
+            for (int i = 0; i < channels.size(); i++) {
+                Channel ch = (Channel) channels.elementAt(i);
+                applyLastMessageID(ch);
+                long target = Math.max(ch.lastMessageID, now);
+                if (ch.id != null) {
+                    states.put(ch.id, new Long(target));
+                    clearCounts(ch.id);
+                    dirty = true;
+                }
+            }
+        }
+        saveIfDirty();
     }
 
     /** Keep a flat in-memory channel list for a guild so badges work for all servers. */

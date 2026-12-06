@@ -124,6 +124,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
 
         aliasField = new TextFieldItem("Alias user (ID or @name):",
                 Settings.aliasUser != null ? Settings.aliasUser : "", 64, TextField.ANY);
+        addItem("Alias user (ID or @name):");
         addItem(aliasField);
 
         testNotificationButton = new ButtonItem("Send test notification");

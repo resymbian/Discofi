@@ -15,6 +15,8 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
     public static final int CMD_MUTE_SERVER = 3;
     public static final int CMD_MUTE_CHANNEL = 4;
     public static final int CMD_MUTE_CHANNEL_MENTIONS = 5;
+    public static final int CMD_MARK_READ = 6;
+    public static final int CMD_MARK_SERVER_READ = 7;
 
     private static final Command muteServerCommand =
         new Command("Mute server", Command.SCREEN, CMD_MUTE_SERVER);
@@ -38,6 +40,10 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
             CMD_MUTE_CHANNEL));
         addCommand(new Command("Mute except mentions", Command.SCREEN,
             CMD_MUTE_CHANNEL_MENTIONS));
+        addCommand(new Command("Mark channel read", Command.SCREEN,
+            CMD_MARK_READ));
+        addCommand(new Command("Mark server read", Command.SCREEN,
+            CMD_MARK_SERVER_READ));
         updateMuteServerCommand();
         
         loadOrFetchData();
@@ -102,6 +108,23 @@ public class ChannelListScreen extends ListScreen implements CommandListener {
                 updateMuteServerCommand();
                 setBannerText(MuteStore.isGuildMuted(guild.id)
                     ? "Server muted" : "Server unmuted");
+                break;
+            }
+            case CMD_MARK_READ: {
+                if (items.size() == 0) break;
+                Item selected = (Item) items.elementAt(highlightedIndex);
+                if (!(selected instanceof ListItem)) break;
+
+                Channel channel = (Channel) ((ListItem) selected).object;
+                UnreadStore.markChannelRead(channel);
+                updateUnreadIndicators();
+                setBannerText("Channel marked as read");
+                break;
+            }
+            case CMD_MARK_SERVER_READ: {
+                UnreadStore.markGuildRead(guild);
+                updateUnreadIndicators();
+                setBannerText("Server marked as read");
                 break;
             }
         }
