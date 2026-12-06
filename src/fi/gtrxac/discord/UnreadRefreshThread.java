@@ -99,6 +99,7 @@ public class UnreadRefreshThread extends Thread {
                 Vector categories = HTTPThread.parseGuildChannels(channelsJson);
 
                 acc.channelCache.set(guild.id, categories);
+                UnreadStore.updateGuildChannels(guild.id, categories);
                 UnreadCounter.requestGuild(guild);
             }
             catch (Throwable t) {

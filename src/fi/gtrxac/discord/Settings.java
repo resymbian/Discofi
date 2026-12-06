@@ -84,6 +84,7 @@ public class Settings implements RecordIOImpl {
     /** Which events produce a notification. */
     public static boolean notifyDMs = true;
     public static boolean notifyMentions = true;
+    public static String aliasUser = "";
     
     public void readData(DataInputStream dis) throws IOException {
         int numAccounts = dis.readInt();
@@ -146,6 +147,13 @@ public class Settings implements RecordIOImpl {
             notificationsEnabled = true;
             notificationDefaults = 1;
         }
+
+        try {
+            aliasUser = dis.readUTF();
+        }
+        catch (IOException e) {
+            aliasUser = "";
+        }
     }
 
     /**
@@ -204,6 +212,15 @@ public class Settings implements RecordIOImpl {
         dos.writeBoolean(notifyDMs);
         dos.writeBoolean(notifyMentions);
         dos.writeByte(notificationDefaults);
+        dos.writeUTF(aliasUser != null ? aliasUser : "");
+    }
+
+    /** Normalized alias (trimmed, without leading @), or null if unset. */
+    public static String normalizedAlias() {
+        if (aliasUser == null) return null;
+        String clean = aliasUser.trim();
+        while (clean.startsWith("@")) clean = clean.substring(1).trim();
+        return clean.length() > 0 ? clean : null;
     }
 
     private Settings() {}

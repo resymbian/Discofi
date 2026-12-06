@@ -116,6 +116,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
             if (item.unread) UnreadCounter.requestGuild(g);
             guildsTab.addItem(item);
         }
+        UnreadRefreshThread.wakeUp();
     }
 
     public void populateDMsTab(Vector dmChannels) {

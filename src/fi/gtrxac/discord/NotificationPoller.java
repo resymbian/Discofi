@@ -274,6 +274,63 @@ public class NotificationPoller implements Runnable {
         }
     }
 
+    private void checkAliasMentions(Account acc) {
+        if (!Settings.notificationsEnabled || !Settings.notifyMentions) return;
+        String alias = Settings.normalizedAlias();
+        if (alias == null) return;
+
+        Vector guilds;
+        try {
+            guilds = acc.getGuilds(false);
+        }
+        catch (Throwable t) {
+            return;
+        }
+        if (guilds == null) return;
+
+        for (int g = 0; g < guilds.size(); g++) {
+            Guild guild = (Guild) guilds.elementAt(g);
+            Vector channels = UnreadStore.getGuildChannels(guild.id);
+            if (channels == null) continue;
+
+            for (int c = 0; c < channels.size(); c++) {
+                Channel ch = (Channel) channels.elementAt(c);
+                UnreadStore.applyLastMessageID(ch);
+                if (ch.lastMessageID <= 0) continue;
+
+                long previous = getLastSeen(ch.id);
+                if (previous == 0) {
+                    setLastSeen(ch.id, ch.lastMessageID);
+                    continue;
+                }
+                if (ch.lastMessageID <= previous || isChannelOpen(ch.id)) {
+                    if (ch.lastMessageID > previous) setLastSeen(ch.id, ch.lastMessageID);
+                    continue;
+                }
+                if (MuteStore.isMuted(ch.id, guild.id)) {
+                    setLastSeen(ch.id, ch.lastMessageID);
+                    continue;
+                }
+
+                try {
+                    JSONArray messages = (JSONArray) acc.fetchJSON(
+                        "/channels/" + ch.id + "/messages?after=" + previous + "&limit=25");
+                    setLastSeen(ch.id, ch.lastMessageID);
+
+                    for (int m = 0; m < messages.size(); m++) {
+                        JSONObject msg = messages.getObject(m);
+                        if (UnreadCounter.isAliasMention(msg, alias)) {
+                            NotificationBridge.post(
+                                guild.getName() + " #" + ch.name,
+                                authorName(msg) + ": " + snippet(msg));
+                        }
+                    }
+                }
+                catch (Throwable ignored) {}
+            }
+        }
+    }
+
     public void run() {
         load();
 
@@ -302,6 +359,13 @@ public class NotificationPoller implements Runnable {
 
                         try {
                             checkDMs(acc);
+                        }
+                        catch (Throwable t) {
+                            t.printStackTrace();
+                        }
+
+                        try {
+                            checkAliasMentions(acc);
                         }
                         catch (Throwable t) {
                             t.printStackTrace();

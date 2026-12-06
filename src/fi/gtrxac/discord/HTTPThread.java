@@ -286,6 +286,7 @@ public class HTTPThread extends Thread {
             Vector channels = parseGuildChannels(channelsJson);
 
             acc.channelCache.set(guild.id, channels);
+            UnreadStore.updateGuildChannels(guild.id, channels);
 
             // Save cache
             Settings.save();

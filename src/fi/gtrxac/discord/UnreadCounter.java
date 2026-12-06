@@ -64,9 +64,8 @@ public class UnreadCounter implements Runnable {
             UnreadCounter counter = ensure();
             synchronized (counter.queued) {
                 if (counter.queued.containsKey(channel.id)) return;
-                // Keep a bounded queue: a server list with hundreds of channels
-                // must not turn into hundreds of back-to-back requests.
-                if (counter.queued.size() >= 80) return;
+                // Keep a bounded queue large enough for multi-server accounts.
+                if (counter.queued.size() >= 400) return;
                 counter.queued.put(channel.id, channel.id);
                 counter.queue.addElement(new Job(channel, guildID));
             }
@@ -75,21 +74,16 @@ public class UnreadCounter implements Runnable {
 
     /** Queue every channel of a server that currently shows as unread. */
     public static void requestGuild(Guild guild) {
-        Account acc = Accounts.getActive();
-        if (acc == null || guild == null) return;
+        if (guild == null) return;
 
-        Vector categories = acc.channelCache.get(guild.id);
-        if (categories == null) return;
+        Vector channels = UnreadStore.getGuildChannels(guild.id);
+        if (channels == null) return;
 
-        for (int i = 0; i < categories.size(); i++) {
-            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
-
-            for (int j = 0; j < category.children.size(); j++) {
-                Channel channel = (Channel) category.children.elementAt(j);
-                UnreadStore.applyLastMessageID(channel);
-                if (UnreadStore.hasUnread(channel)) {
-                    request(channel, guild.id);
-                }
+        for (int i = 0; i < channels.size(); i++) {
+            Channel channel = (Channel) channels.elementAt(i);
+            UnreadStore.applyLastMessageID(channel);
+            if (UnreadStore.hasUnread(channel)) {
+                request(channel, guild.id);
             }
         }
     }
@@ -237,6 +231,9 @@ public class UnreadCounter implements Runnable {
         }
         catch (Throwable ignored) {}
 
+        String alias = Settings.normalizedAlias();
+        if (alias != null && isAliasMention(message, alias)) return true;
+
         // Role mentions only become visible once the account's roles in that
         // server are known. The result is cached per server for this session.
         if (guildID != null) {
@@ -264,6 +261,52 @@ public class UnreadCounter implements Runnable {
         catch (Throwable e) {
             return null;
         }
+    }
+
+    /**
+     * Whether a raw message mentions or replies to the configured alias user
+     * (by user ID, username, global_name, or @alias in text).
+     */
+    public static boolean isAliasMention(JSONObject message, String alias) {
+        if (message == null || alias == null || alias.length() == 0) return false;
+        String lower = alias.toLowerCase();
+
+        try {
+            JSONArray list = message.getArray("mentions");
+            for (int i = 0; i < list.size(); i++) {
+                if (userMatches(list.getObject(i), alias, lower)) return true;
+            }
+        }
+        catch (Throwable ignored) {}
+
+        try {
+            JSONObject reply = message.getObject("referenced_message");
+            if (reply != null && userMatches(reply.getObject("author"), alias, lower)) {
+                return true;
+            }
+        }
+        catch (Throwable ignored) {}
+
+        try {
+            String content = message.getString("content", null);
+            if (content != null && content.toLowerCase().indexOf("@" + lower) >= 0) {
+                return true;
+            }
+        }
+        catch (Throwable ignored) {}
+
+        return false;
+    }
+
+    private static boolean userMatches(JSONObject user, String alias, String lowerAlias) {
+        if (user == null) return false;
+        String id = user.getString("id", null);
+        if (id != null && id.equals(alias)) return true;
+        String username = user.getString("username", null);
+        if (username != null && username.toLowerCase().equals(lowerAlias)) return true;
+        String globalName = user.getString("global_name", null);
+        if (globalName != null && globalName.toLowerCase().equals(lowerAlias)) return true;
+        return false;
     }
 
     private static boolean containsID(JSONObject message, String key, String id) {

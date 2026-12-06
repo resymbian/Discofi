@@ -23,6 +23,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
     private RadioButtonGroup notificationIntervalGroup;
     private RadioButtonGroup notifyDMsGroup;
     private RadioButtonGroup notifyMentionsGroup;
+    private TextFieldItem aliasField;
     private ButtonItem testNotificationButton;
 
     public SettingsScreen() {
@@ -121,6 +122,10 @@ public class SettingsScreen extends ListScreen implements CommandListener {
         addItem(new RadioButtonItem(notifyMentionsGroup, "Off"));
         notifyMentionsGroup.setTickedIndex(Settings.notifyMentions ? 0 : 1);
 
+        aliasField = new TextFieldItem("Alias user (ID or @name):",
+                Settings.aliasUser != null ? Settings.aliasUser : "", 64, TextField.ANY);
+        addItem(aliasField);
+
         testNotificationButton = new ButtonItem("Send test notification");
         addItem(testNotificationButton);
 
@@ -154,6 +159,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
         Settings.notificationIntervalMinutes = interval;
         Settings.notifyDMs = notifyDMs;
         Settings.notifyMentions = notifyMentions;
+        Settings.aliasUser = aliasField.getValue().trim();
 
         if (restartPoller) NotificationPoller.settingsChanged();
 

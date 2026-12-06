@@ -32,6 +32,9 @@ public class UnreadStore {
     private static Hashtable counts;
     private static Hashtable mentionCounts;
     private static Hashtable countsAt;
+    // Flat channel list per guild kept in memory so server badges are not
+    // lost when ChannelCache (size 5) evicts earlier guilds.
+    private static final Hashtable guildChannels = new Hashtable();
 
     public static void init() {
         states = new Hashtable();
@@ -176,65 +179,74 @@ public class UnreadStore {
         countsAt.remove(channelID);
     }
 
-    /** Sum of the known per-channel unread counts of a server. */
-    public static int guildUnreadCount(Guild guild) {
-        Account acc = Accounts.getActive();
-        if (acc == null || guild == null) return 0;
-
-        Vector categories = acc.channelCache.get(guild.id);
-        if (categories == null) return 0;
-
-        int total = 0;
-
+    /** Keep a flat in-memory channel list for a guild so badges work for all servers. */
+    public static void updateGuildChannels(String guildID, Vector categories) {
+        if (guildID == null || categories == null) return;
+        Vector flat = new Vector();
         for (int i = 0; i < categories.size(); i++) {
             ChannelCategory category = (ChannelCategory) categories.elementAt(i);
-
             for (int j = 0; j < category.children.size(); j++) {
                 Channel channel = (Channel) category.children.elementAt(j);
                 applyLastMessageID(channel);
-                total += getUnreadCount(channel);
+                flat.addElement(channel);
             }
+        }
+        guildChannels.put(guildID, flat);
+    }
+
+    /** Channels known for a guild (from memory first, then ChannelCache). */
+    public static Vector getGuildChannels(String guildID) {
+        if (guildID == null) return null;
+        Vector flat = (Vector) guildChannels.get(guildID);
+        if (flat != null) return flat;
+
+        Account acc = Accounts.getActive();
+        if (acc == null) return null;
+        Vector categories = acc.channelCache.get(guildID);
+        if (categories == null) return null;
+        updateGuildChannels(guildID, categories);
+        return (Vector) guildChannels.get(guildID);
+    }
+
+    /** Sum of the known per-channel unread counts of a server. */
+    public static int guildUnreadCount(Guild guild) {
+        if (guild == null) return 0;
+        Vector channels = getGuildChannels(guild.id);
+        if (channels == null) return 0;
+
+        int total = 0;
+        for (int i = 0; i < channels.size(); i++) {
+            Channel channel = (Channel) channels.elementAt(i);
+            applyLastMessageID(channel);
+            total += getUnreadCount(channel);
         }
         return total;
     }
 
     /** Sum of the known per-channel mention counts of a server. */
     public static int guildMentionCount(Guild guild) {
-        Account acc = Accounts.getActive();
-        if (acc == null || guild == null) return 0;
-
-        Vector categories = acc.channelCache.get(guild.id);
-        if (categories == null) return 0;
+        if (guild == null) return 0;
+        Vector channels = getGuildChannels(guild.id);
+        if (channels == null) return 0;
 
         int total = 0;
-
-        for (int i = 0; i < categories.size(); i++) {
-            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
-
-            for (int j = 0; j < category.children.size(); j++) {
-                Channel channel = (Channel) category.children.elementAt(j);
-                applyLastMessageID(channel);
-                total += getMentionCount(channel);
-            }
+        for (int i = 0; i < channels.size(); i++) {
+            Channel channel = (Channel) channels.elementAt(i);
+            applyLastMessageID(channel);
+            total += getMentionCount(channel);
         }
         return total;
     }
 
     public static boolean guildHasUnread(Guild guild) {
-        Account acc = Accounts.getActive();
-        if (acc == null || guild == null) return false;
+        if (guild == null) return false;
+        Vector channels = getGuildChannels(guild.id);
+        if (channels == null) return false;
 
-        Vector categories = acc.channelCache.get(guild.id);
-        if (categories == null) return false;
-
-        for (int i = 0; i < categories.size(); i++) {
-            ChannelCategory category = (ChannelCategory) categories.elementAt(i);
-
-            for (int j = 0; j < category.children.size(); j++) {
-                Channel channel = (Channel) category.children.elementAt(j);
-                applyLastMessageID(channel);
-                if (hasUnread(channel)) return true;
-            }
+        for (int i = 0; i < channels.size(); i++) {
+            Channel channel = (Channel) channels.elementAt(i);
+            applyLastMessageID(channel);
+            if (hasUnread(channel)) return true;
         }
         return false;
     }
