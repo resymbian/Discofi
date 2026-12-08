@@ -9,6 +9,9 @@
   Proxyless connection with emojis, reactions, and unread indicators.
 </p>
 
+> [!INFO]
+> Discofi fork is switching to Symcord. You will not lost any info, the app internals and system name is the same.
+
 ## Features
 
 - Direct Discord connection (no proxy required).
