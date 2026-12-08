@@ -1,10 +1,19 @@
 # Discofi (Resymbian fork) — BETA
 
+A Discord client for Symbian S60v3 / J2ME phones (Nokia E51 and similar), with emojis, reactions, and unread indicators.
+
 > [!WARNING]
-> **This fork is in beta.** The emoji, reaction and unread features have only
-> been exercised in the emulator and in debug demo mode. They have not yet been
-> tested against a real Discord account from a Nokia E51. Expect rough edges
-> and report them in the issue tracker instead of relying on it for daily use.
+> **Beta software:** Expect rough edges and report bugs in the issue tracker.
+
+## How to install
+
+1. **Install the TLS patch (Symbian S60v3):** Install the [nnproject TLS 1.2 patch](https://nnproject.cc/tls/) so the phone can connect to Discord over HTTPS.
+2. **Install Discofi:** Download `discofi.jar` from [Releases](../../releases), copy it to your phone (USB, Bluetooth, or memory card), and open it from the File Manager.
+3. **Background notifications (optional):** Install [NotiHelper](https://github.com/resymbian/NotiHelper) (`NotiHelper.sisx`) and launch it. This requires a hacked Symbian phone (RomPatcher / installserver — we'll document how to hack Symbian on our website soon).
+
+---
+
+## Technical details & features
 
 This is the **Resymbian fork** of [gtrxAC/Discofi](https://github.com/gtrxAC/Discofi).
 It keeps the upstream proxyless design and adds the features that were listed
