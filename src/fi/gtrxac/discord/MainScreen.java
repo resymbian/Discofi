@@ -263,7 +263,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
                     VideoLauncher.cleanupStale();
                 }
                 catch (Throwable ignored) {}
-                Alert alert = new Alert("Discofi", "Vídeos temporales borrados",
+                Alert alert = new Alert("SymCord", "Vídeos temporales borrados",
                     null, AlertType.INFO);
                 AppBase.disp.setCurrent(alert, d);
                 break;
@@ -335,7 +335,7 @@ public class MainScreen extends TabbedListScreen implements CommandListener, Lis
 
     /** The main screen has no list banner; a short alert is the feedback. */
     private void showMuteStatus(String message) {
-        Alert alert = new Alert("Discofi", message, null, AlertType.INFO);
+        Alert alert = new Alert("SymCord", message, null, AlertType.INFO);
         alert.setTimeout(1200);
         AppBase.disp.setCurrent(alert, AppCanvas.instance);
     }

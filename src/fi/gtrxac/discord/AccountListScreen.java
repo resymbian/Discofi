@@ -97,7 +97,7 @@ public class AccountListScreen extends ListScreen implements CommandListener {
                     VideoLauncher.cleanupStale();
                 }
                 catch (Throwable ignored) {}
-                Alert alert = new Alert("Discofi", "Vídeos temporales borrados",
+                Alert alert = new Alert("SymCord", "Vídeos temporales borrados",
                     null, AlertType.INFO);
                 AppBase.disp.setCurrent(alert, d);
                 break;

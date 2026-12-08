@@ -201,7 +201,7 @@ public class SettingsScreen extends ListScreen implements CommandListener {
             new Thread(new Runnable() {
                 public void run() {
                     boolean ok = NotificationBridge.post(
-                        "Discofi", "Test notification from Discofi");
+                        "SymCord", "Test notification from SymCord");
 
                     String message;
                     if (ok) {

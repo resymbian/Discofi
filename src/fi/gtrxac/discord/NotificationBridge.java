@@ -45,7 +45,7 @@ public class NotificationBridge {
 
     /** @return true when the native agent accepted the notification. */
     public static synchronized boolean post(String title, String text) {
-        if (title == null) title = "Discofi";
+        if (title == null) title = "SymCord";
         if (text == null) text = "";
         lastError = null;
 

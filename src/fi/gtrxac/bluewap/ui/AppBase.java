@@ -70,7 +70,7 @@ public abstract class AppBase extends MIDlet {
         String detail = (t == null) ? "Unknown error" : t.toString();
 
         try {
-            Form form = new Form("Discofi could not start");
+            Form form = new Form("SymCord could not start");
             form.append(new javax.microedition.lcdui.StringItem("Error", detail));
             form.addCommand(new Command("Exit", Command.EXIT, 1));
             form.setCommandListener(new CommandListener() {
