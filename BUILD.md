@@ -1,4 +1,4 @@
-# Building and auditing Discofi (Resymbian fork)
+# Building and auditing SymCord (Resymbian fork)
 
 This fork builds entirely from source in GitHub Actions. No release artifact is
 built on a developer machine, and every third-party binary used by the build is
@@ -16,8 +16,8 @@ dispatch:
      `27eda854481d20806d918b30cdd417c6bed4fd15882e24f3595dc8ae7fb5d095`
    - ProGuard **6.2.2** from Maven Central and verifies SHA-256
      `7587a3a415d6aea1946f597f4babe710a245f085bac4dc5e7cda653acfc39b03`
-4. Builds all four MIDlet targets: `discofi`, `discofi_samsung`,
-   `discofi_lite`, `discofi_debug`.
+4. Builds all four MIDlet targets: `symcord`, `symcord_samsung`,
+   `symcord_lite`, `symcord_debug`.
 5. Runs `sdk/package.py`, which:
    - verifies the hashes of every committed `sdk/lib/*.jar` and emoji asset
      against `sdk/lib.sha256` and `res/emoji.sha256`;

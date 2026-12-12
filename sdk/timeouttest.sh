@@ -19,7 +19,7 @@ JAVAC="$PWD/$JDK_BIN/javac"
 JAVA="$PWD/$JDK_BIN/java"
 JAR="$PWD/$JDK_BIN/jar"
 ME_JAR="$PWD/sdk/microemulator.jar"
-APP_JAR="$PWD/bin/discofi_debug.jar"
+APP_JAR="$PWD/bin/symcord_debug.jar"
 PORT="${FAKE_DISCORD_PORT:-8098}"
 
 if [ ! -f "$APP_JAR" ]; then

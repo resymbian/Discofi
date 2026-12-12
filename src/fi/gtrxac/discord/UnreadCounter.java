@@ -68,6 +68,9 @@ public class UnreadCounter implements Runnable {
                 if (counter.queued.size() >= 400) return;
                 counter.queued.put(channel.id, channel.id);
                 counter.queue.addElement(new Job(channel, guildID));
+                // Wake the worker if it is parked in run(), instead of making
+                // it poll for work.
+                counter.queued.notifyAll();
             }
         }
     }
@@ -105,12 +108,17 @@ public class UnreadCounter implements Runnable {
                     job = (Job) queue.elementAt(0);
                     queue.removeElementAt(0);
                 }
+                else {
+                    // Park until request() notifies us. The timeout only
+                    // lets the loop notice that it has been stopped.
+                    try {
+                        queued.wait(60000);
+                    }
+                    catch (InterruptedException ignored) {}
+                }
             }
 
-            if (job == null) {
-                sleep(400);
-                continue;
-            }
+            if (job == null) continue;
 
             try {
                 count(job);

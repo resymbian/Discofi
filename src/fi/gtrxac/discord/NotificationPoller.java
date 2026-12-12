@@ -12,7 +12,7 @@ import javax.microedition.rms.*;
 /**
  * Background REST poller for system notifications.
  *
- * Discofi has no Discord gateway, so this polls the same REST routes the Inbox
+ * SymCord has no Discord gateway, so this polls the same REST routes the Inbox
  * tab uses. It keeps running while the MIDlet is in the background (S60 Java
  * MIDlets keep their threads), and sends new DMs/mentions to NotificationBridge.
  *
@@ -383,7 +383,11 @@ public class NotificationPoller implements Runnable {
                 nextCheck = System.currentTimeMillis() + interval;
             }
 
-            Util.sleep(500);
+            // Sleep until the next poll is due instead of waking twice a
+            // second. Each wake-up costs CPU on a phone that is idle the rest
+            // of the time; 30 s keeps shutdown responsive.
+            long untilCheck = nextCheck - System.currentTimeMillis();
+            Util.sleep((int) Math.max(500L, Math.min(untilCheck, 30000L)));
         }
 
         save();

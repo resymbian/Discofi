@@ -15,14 +15,14 @@ import fi.gtrxac.bluewap.http.HTTP;
  *
  * Showing the media-proxy JPEG was only a first frame: the user saw a still
  * image no matter how long they waited. The file is downloaded through the
- * patched Discofi HTTP stack into a local file with a real video extension, and
+ * patched SymCord HTTP stack into a local file with a real video extension, and
  * platformRequest() then opens that file. Play is a separate command, so the
  * handoff to another application is never a surprise.
  *
  * Videos are first requested as a small MP4 from Discord's media proxy. If the
  * proxy cannot resize them, or the resized file is still over MAX_VIDEO_BYTES,
  * the original URL is streamed by the phone instead of being stored. Nothing
- * is kept: the dedicated video folder is emptied every time Discofi returns to
+ * is kept: the dedicated video folder is emptied every time SymCord returns to
  * the foreground, because MIDP cannot tell when the external player closes.
  *
  * JSR-75 is optional. On builds/devices without it, open() falls back to the
@@ -222,7 +222,7 @@ public final class VideoLauncher {
         ensureDirectory(dir);
 
         String name = safeFileName(attachment);
-        String partName = ".discofi-" + name + ".part";
+        String partName = ".symcord-" + name + ".part";
         String finalUrl = dir + name;
         String partUrl = dir + partName;
 
@@ -328,7 +328,7 @@ public final class VideoLauncher {
 
     /**
      * MIDP cannot observe the external player closing, so the local copy is
-     * removed when Discofi is activated again (or on the next launch, when the
+     * removed when SymCord is activated again (or on the next launch, when the
      * platform destroyed the MIDlet after platformRequest()).
      */
     public static void cleanupStale() {
@@ -368,7 +368,7 @@ public final class VideoLauncher {
             while (names != null && names.hasMoreElements()) {
                 String name = (String) names.nextElement();
                 if (name == null || name.length() == 0) continue;
-                if (onlyParts && !(name.startsWith(".discofi-")
+                if (onlyParts && !((name.startsWith(".symcord-") || name.startsWith(".discofi-"))
                         && name.endsWith(".part"))) continue;
                 FileConnection file = null;
                 try {
@@ -404,9 +404,9 @@ public final class VideoLauncher {
                 value = "file:///" + value;
             }
             if (!value.endsWith("/")) value += "/";
-            return value + "Discofi/Videos/";
+            return value + "SymCord/Videos/";
         }
-        return "file:///C:/Data/Discofi/Videos/";
+        return "file:///C:/Data/SymCord/Videos/";
     }
 
     private static void ensureDirectory(String url) throws IOException {

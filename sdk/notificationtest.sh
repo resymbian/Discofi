@@ -18,7 +18,7 @@ JAVAC="$PWD/$JDK_BIN/javac"
 JAVA="$PWD/$JDK_BIN/java"
 JAR="$PWD/$JDK_BIN/jar"
 ME_JAR="$PWD/sdk/microemulator.jar"
-APP_JAR="$PWD/bin/discofi_debug.jar"
+APP_JAR="$PWD/bin/symcord_debug.jar"
 
 if [ ! -f "$APP_JAR" ]; then
   echo "Missing $APP_JAR; run ./build.sh first" >&2

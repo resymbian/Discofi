@@ -3,7 +3,7 @@
 #
 #   ./sdk/test.sh
 #
-# Build first with ./build.sh; the tests run against bin/discofi_debug.jar so
+# Build first with ./build.sh; the tests run against bin/symcord_debug.jar so
 # the DEBUG-only demo screen is available.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ JAVAC="$PWD/$JDK_BIN/javac"
 JAVA="$PWD/$JDK_BIN/java"
 JAR="$PWD/$JDK_BIN/jar"
 ME_JAR="$PWD/sdk/microemulator.jar"
-APP_JAR="$PWD/bin/discofi_debug.jar"
+APP_JAR="$PWD/bin/symcord_debug.jar"
 
 if [ ! -f "$APP_JAR" ]; then
   echo "Missing $APP_JAR; run ./build.sh first" >&2

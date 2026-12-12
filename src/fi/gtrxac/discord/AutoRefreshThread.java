@@ -7,13 +7,15 @@ import fi.gtrxac.bluewap.ui.Screen;
 /**
  * Keeps the open chat up to date.
  *
- * Discofi talks to Discord over REST only (no gateway), so before this thread
+ * SymCord talks to Discord over REST only (no gateway), so before this thread
  * a chat stayed frozen until the user picked Refresh. Every few seconds we ask
  * the visible ChatScreen to merge any newer messages. Only the foreground app
  * does this; in the background NotificationPoller owns the polling.
  */
 public class AutoRefreshThread extends Thread {
-    private static final int INTERVAL_MS = 10000;
+    // Only while a chat is open and the app is in front; 15 s is fresh enough
+    // to feel live and halves the requests of the old 10 s cycle.
+    private static final int INTERVAL_MS = 15000;
 
     private static AutoRefreshThread instance;
 

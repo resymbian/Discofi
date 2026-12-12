@@ -3,6 +3,20 @@
 > emulator/debug demo, not yet with a real Discord account on a Nokia E51.
 > Back up your data and report the rough edges.
 
+## 1.8.0
+
+* Renamed to **SymCord** everywhere the app shows its name, including the
+  installed suite name, the JAR/JAD files and the video folder.
+  **Settings and saved accounts do not carry over from Discofi.** Log in again
+  with your token after installing.
+* Battery: the background threads no longer wake every second. Waits block
+  until there is work, the server/channel refresh runs every 5 minutes in the
+  background (30 seconds in front), and background passes no longer count
+  unread messages per channel. Badges and counts refresh when the app is open.
+* Notification checks default to every 5 minutes (was 1). You can still choose
+  1 minute in Settings.
+* The chat refreshes every 15 seconds instead of 10.
+
 ## 1.7.2
 
 * The server and channel lists now refresh themselves every 30 seconds, even
@@ -85,21 +99,21 @@ video files on demand and confirms with a short alert.
 
 ## Which file do I install?
 
-Install **`discofi.jar`**. It contains the application and all resources,
+Install **`symcord.jar`**. It contains the application and all resources,
 including the bundled emojis.
 
-`discofi.jad` is not the app. It is a small text descriptor with the version,
-JAR size and the line `MIDlet-Jar-URL: discofi.jar`. It is only needed for OTA
+`symcord.jad` is not the app. It is a small text descriptor with the version,
+JAR size and the line `MIDlet-Jar-URL: symcord.jar`. It is only needed for OTA
 installs through the phone browser, and it expects the JAR to be available at
 that relative URL.
 
-* **Cable, Bluetooth or memory card:** copy `discofi.jar` to the phone and open
+* **Cable, Bluetooth or memory card:** copy `symcord.jar` to the phone and open
   it from the file manager or the application installer.
-* **Browser/OTA install:** serve both `discofi.jad` and `discofi.jar` from the
+* **Browser/OTA install:** serve both `symcord.jad` and `symcord.jar` from the
   same directory, then open the JAD. If the JAR is not next to it, the install
   will fail.
-* Do not install `discofi_debug.jar` for normal use; it is the debug build.
-* `discofi_lite.jar` omits the bundled emoji assets for devices with very
+* Do not install `symcord_debug.jar` for normal use; it is the debug build.
+* `symcord_lite.jar` omits the bundled emoji assets for devices with very
   little memory.
 
 On Symbian S60v3 (including the E51) no signing certificate is required.
@@ -108,7 +122,7 @@ RomPatcher/installserver first.
 
 This build fixes six E51 problems:
 
-* videos are downloaded through Discofi's patched HTTP stack to a local file
+* videos are downloaded through SymCord's patched HTTP stack to a local file
   and handed to the phone's player with `platformRequest()`. Tapping a video no
   longer leaves the media-proxy first frame on screen; a Play command appears
   when the download is ready, and a true `platformRequest()` result now stops
@@ -129,9 +143,9 @@ This build fixes six E51 problems:
 * the JAD generator unfolds wrapped manifest lines, so the permission list is
   no longer truncated at the first 72-byte fold;
 * videos are requested as a small MP4 through Discord's media proxy and saved
-  in a private `Discofi/Videos` folder. If the proxy cannot resize them or the
+  in a private `SymCord/Videos` folder. If the proxy cannot resize them or the
   result is still over 12 MB, the phone streams the original URL instead of
-  storing it. The folder is emptied whenever Discofi returns to the foreground,
+  storing it. The folder is emptied whenever SymCord returns to the foreground,
   so no watched copy is left behind.
 
 Every build is smoke-tested headlessly for startup, emojis, reactions and

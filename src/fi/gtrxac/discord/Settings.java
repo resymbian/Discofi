@@ -79,7 +79,9 @@ public class Settings implements RecordIOImpl {
     private static int notificationDefaults = 1;
 
     /** Minutes between two background checks (1, 5 or 15). */
-    public static int notificationIntervalMinutes = 1;
+    // Five minutes: every poll wakes the radio, so a short default drains the
+    // battery. Users who want faster alerts can pick 1 minute in Settings.
+    public static int notificationIntervalMinutes = 5;
 
     /** Which events produce a notification. */
     public static boolean notifyDMs = true;

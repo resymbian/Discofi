@@ -25,7 +25,13 @@ import java.util.*;
  * Requests are spaced out and one failed guild never stops the others.
  */
 public class UnreadRefreshThread extends Thread {
+    /** Foreground: badges stay current while the user is looking at them. */
     private static final int INTERVAL_MS = 30000;
+    /**
+     * Background: each pass is a request per server and a radio wake-up, and
+     * nobody is looking at the badges. Five minutes is plenty for alerts.
+     */
+    private static final int BACKGROUND_INTERVAL_MS = 300000;
     private static final int GUILD_GAP_MS = 300;
 
     private static UnreadRefreshThread instance;
@@ -42,11 +48,16 @@ public class UnreadRefreshThread extends Thread {
     public static void wakeUp() {
         UnreadRefreshThread thread = instance;
         if (thread != null) {
-            thread.wake = true;
+            thread.wakeNow();
         }
         else {
             startThread();
         }
+    }
+
+    private synchronized void wakeNow() {
+        wake = true;
+        notifyAll();
     }
 
     public void run() {
@@ -61,9 +72,19 @@ public class UnreadRefreshThread extends Thread {
                 t.printStackTrace();
             }
 
-            long next = System.currentTimeMillis() + INTERVAL_MS;
-            while (AppBase.isRunning() && !wake && System.currentTimeMillis() < next) {
-                Util.sleep(1000);
+            // One blocking wait per pass rather than a wake-up every second.
+            // wakeUp() and the end of the MIDlet both notify this monitor.
+            long interval = App.foreground ? INTERVAL_MS : BACKGROUND_INTERVAL_MS;
+            long next = System.currentTimeMillis() + interval;
+            synchronized (this) {
+                while (AppBase.isRunning() && !wake) {
+                    long left = next - System.currentTimeMillis();
+                    if (left <= 0) break;
+                    try {
+                        wait(left);
+                    }
+                    catch (InterruptedException ignored) {}
+                }
             }
         }
     }
@@ -100,7 +121,10 @@ public class UnreadRefreshThread extends Thread {
 
                 acc.channelCache.set(guild.id, categories);
                 UnreadStore.updateGuildChannels(guild.id, categories);
-                UnreadCounter.requestGuild(guild);
+                // Counting walks every unread channel with one request each.
+                // In the background that is the expensive part and nobody sees
+                // the numbers, so it waits until the app is in front again.
+                if (App.foreground) UnreadCounter.requestGuild(guild);
             }
             catch (Throwable t) {
                 t.printStackTrace();
@@ -116,7 +140,7 @@ public class UnreadRefreshThread extends Thread {
             for (int i = 0; i < dms.size(); i++) {
                 DMChannel dm = (DMChannel) dms.elementAt(i);
                 UnreadStore.setLastMessageID(dm, dm.lastMessageID);
-                if (UnreadStore.hasUnread(dm)) {
+                if (App.foreground && UnreadStore.hasUnread(dm)) {
                     UnreadCounter.request(dm, null);
                 }
             }

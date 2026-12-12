@@ -10,7 +10,7 @@
 </p>
 
 > [!NOTE]
-> Discofi fork is switching to Symcord. You will not lost any info, the app internals and system name is the same.
+> SymCord replaces Discofi. Saved settings and accounts from Discofi do not carry over: log in again with your token.
 
 ## Features
 
@@ -22,7 +22,7 @@
 ## How to install
 
 1. **Install the TLS patch (Symbian S60v3):** Install the [nnproject TLS 1.2 patch](https://nnproject.cc/tls/) so the phone can connect over HTTPS.
-2. **Install SymCord:** Download `discofi.jar` from [Releases](../../releases), copy it to your phone (USB, Bluetooth, or memory card), and open it from the File Manager.
+2. **Install SymCord:** Download `symcord.jar` from [Releases](../../releases), copy it to your phone (USB, Bluetooth, or memory card), and open it from the File Manager.
 3. **Background notifications (optional):** Install [NotiHelper](https://github.com/resymbian/NotiHelper) (`NotiHelper.sisx`). Requires a hacked Symbian phone (`installserver` / Open4All — a full guide will be published on our website soon).
 
 ## Build

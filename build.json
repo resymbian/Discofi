@@ -1,24 +1,24 @@
 [
   {
-    "name": "discofi_debug",
+    "name": "symcord_debug",
     "defines": ["DEBUG"],
     "bootclasspath": ["sdk/lib/jsr75_file.jar", "sdk/lib/jsr82.jar", "sdk/lib/midp20.jar", "sdk/lib/cldc10.jar"],
     "excludes": []
   },
   {
-    "name": "discofi",
+    "name": "symcord",
     "defines": [],
     "bootclasspath": ["sdk/lib/jsr75_file.jar", "sdk/lib/jsr82.jar", "sdk/lib/midp20.jar", "sdk/lib/cldc10.jar"],
     "excludes": []
   },
   {
-    "name": "discofi_samsung",
+    "name": "symcord_samsung",
     "defines": ["SAMSUNG_LG_TOUCH_ATTRIBUTES"],
     "bootclasspath": ["sdk/lib/jsr75_file.jar", "sdk/lib/jsr82.jar", "sdk/lib/midp20.jar", "sdk/lib/cldc10.jar"],
     "excludes": []
   },
   {
-    "name": "discofi_lite",
+    "name": "symcord_lite",
     "defines": ["NO_BLUETOOTH", "NO_FILECONNECTION", "NO_HTTP_BLUETOOTH_SUPPORT"],
     "bootclasspath": ["sdk/lib/midp20.jar", "sdk/lib/cldc10.jar"],
     "excludes": ["emoji"]

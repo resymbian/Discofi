@@ -317,7 +317,7 @@ public class ChatScreen extends ListScreen implements CommandListener {
 
     /**
      * Re-fetch the newest messages while the chat is open. This is what makes
-     * Discofi feel live without a gateway: the list no longer stays frozen
+     * SymCord feel live without a gateway: the list no longer stays frozen
      * until the user opens Options and picks Refresh.
      */
     public void autoRefresh() {

@@ -86,7 +86,7 @@ public class LoginScreen extends ListScreen implements CommandListener {
 //#else
         if (Platform.supportsFileConnection) {
             addItem(new WarningItem(
-                "Token file import is unavailable in Discofi Lite. Use JAR import or install the standard version of Discofi to use file import."));
+                "Token file import is unavailable in SymCord Lite. Use JAR import or install the standard version of SymCord to use file import."));
         }
 //#endif
 
@@ -119,7 +119,7 @@ public class LoginScreen extends ListScreen implements CommandListener {
             if (jarToken == null) {
                 new DiscordException(
                     "Token not found",
-                    "To use this option, add your token to the app's JAR manifest.\nOn your PC or smartphone, open the Discofi JAR as a ZIP, edit the META-INF/MANIFEST.MF file, and add a line containing:\n\"Token: (your token)\"",
+                    "To use this option, add your token to the app's JAR manifest.\nOn your PC or smartphone, open the SymCord JAR as a ZIP, edit the META-INF/MANIFEST.MF file, and add a line containing:\n\"Token: (your token)\"",
                     null)
                     .show();
 
@@ -138,11 +138,11 @@ public class LoginScreen extends ListScreen implements CommandListener {
             }
 
             d.listView.addItem("If you need to use Wi-Fi and your device doesn't support it:");
-            d.listView.addItem("1. Log in to Discofi on a device that supports Wi-Fi.");
+            d.listView.addItem("1. Log in to SymCord on a device that supports Wi-Fi.");
             d.listView.addItem("2. Get the token by editing the account and going to the login step.");
             d.listView.addItem("3. Send the token to this device.");
             d.listView.addItem("4. Import the token or paste it into the token field.");
-            d.listView.addItem("5. Avoid using Discofi on both devices simultaneously.");
+            d.listView.addItem("5. Avoid using SymCord on both devices simultaneously.");
 
             App.pushScreen(d);
         }
